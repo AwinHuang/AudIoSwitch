@@ -173,7 +173,7 @@ ZIP --> Validate TOML + PNGs --> Preview --> Cancel
 
 確認後取代目前設定，保留本機資料目錄和 `start_with_windows`。`start_minimized`、排序、選擇和其他偏好隨備份載入。原主檔有變更時保留為 `.bak`，下次改寫時輪替。圖片先寫入，若後續儲存失敗，可能留下未引用的 PNG。ZIP 未加密，內含裝置 ID 與使用者圖片。
 
-預覽版限制主檔 2 MiB，最多 256 張 PNG，每張上限 1 MiB、寬高各 512 px。解壓後合計最多 32 MiB。只接受主檔與引用的 `icons/*.png`，拒絕額外檔案、重複名稱、連結與越界路徑。
+主檔大小上限為 2 MiB，最多 256 張 PNG，每張上限 1 MiB、寬高各 512 px。解壓後合計最多 32 MiB。只接受主檔與引用的 `icons/*.png`，拒絕額外檔案、重複名稱、連結與越界路徑。
 
 ### Device Remapping
 

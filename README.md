@@ -2,6 +2,8 @@
 
 **用一組快捷鍵，同時切換 Windows 的預設喇叭和麥克風。**
 
+**[下載最新版 Windows x64 免安裝版](https://github.com/AwinHuang/AudIoSwitch/releases/latest)** · 在 **Assets** 選擇檔名以 `-windows-x64.zip` 結尾的檔案。
+
 開會前換上耳機，卻忘了切換麥克風？AudIoSwitch 讓你把常用的輸出和輸入存成一組 Profile。就像用 `Alt+Tab` 切換視窗一樣，按住快捷鍵預覽「工作」和「會議」各自使用的裝置，放開就能切換。
 
 ![AudIoSwitch 的 Switcher 顯示工作、會議、遊戲與電影四組音訊裝置](docs/assets/design/switcher-light.png)
@@ -12,11 +14,11 @@
 
 ## 安裝
 
-目前為 **Preview**，已在 Windows 11 x64 上建置與測試，部分實體裝置情境仍在驗證中。上方截圖使用模擬裝置。[查看測試範圍](docs/PREVIEW.md)
+已在 Windows 11 x64 上建置與測試，部分實體裝置情境仍在驗證中。上方截圖使用模擬裝置。[查看測試範圍](docs/VALIDATION.md)
 
 ### 使用 Portable ZIP
 
-1. 開啟 [GitHub Releases](https://github.com/AwinHuang/AudIoSwitch/releases)，在所需版本的 **Assets** 下載 `AudIoSwitch-v版本號-windows-x64.zip`。標示 **Pre-release** 的版本可供試用。
+1. 開啟 [GitHub Releases](https://github.com/AwinHuang/AudIoSwitch/releases)，在所需版本的 **Assets** 下載 `AudIoSwitch-v版本號-windows-x64.zip`。
 2. 解壓縮到有寫入權限的資料夾，開啟 `AudIoSwitch.exe`。程式預設會把設定存放在 EXE 旁。
 
 同名的 `.zip.sha256` 可用來[核對下載檔](docs/RELEASING.md#核對下載檔)。**Source code (zip)** 和 **Code → Download ZIP** 只有原始碼，需依下方步驟建置。

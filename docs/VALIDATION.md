@@ -1,8 +1,8 @@
-# v1.0 與 v1.1 Preview 驗證紀錄
+# v1.0 與 v1.1 驗證紀錄
 
 [開發順序](ROADMAP.md) / [操作流程](UI-UX.md) / [測試計畫](TESTING.md) / [待辦與驗收](../TODO.md)
 
-2026-12-24 在 Windows 11 build 26300、x86_64 MSVC 上驗證本機 Preview。套件版號沿用 0.1.1，以下用 EXE 的 SHA-256 前綴區分各次 build。v1.0 仍在實機驗收，v1.1 已可預覽。逐項進度以 [TODO](../TODO.md) 為準，早期結果見 [Prototype](PROTOTYPE.md)。
+2026-12-24 在 Windows 11 build 26300、x86_64 MSVC 上驗證本機建置結果。套件版號沿用 0.1.1，以下用 EXE 的 SHA-256 前綴區分各次 build。v1.0 仍在實機驗收，v1.1 已完成部分功能測試。逐項進度以 [TODO](../TODO.md) 為準，早期結果見 [Prototype](PROTOTYPE.md)。
 
 ## 操作驗證
 

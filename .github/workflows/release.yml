@@ -83,12 +83,8 @@ jobs:
             exit 1
           fi
 
-          flags=()
-          if [[ "$tag" == v0.* ]]; then
-            flags+=(--prerelease)
-          fi
           gh release create "$tag" "$zip" "$zip.sha256" \
-            --verify-tag "${flags[@]}" --title "AudIoSwitch $tag" --generate-notes \
+            --verify-tag --latest --title "AudIoSwitch $tag" --generate-notes \
             --notes "Windows x64 免安裝版。請從 Assets 下載 **$zip**，解壓縮到可寫入的資料夾，開啟 **AudIoSwitch.exe**。更新時請先結束程式，只替換 EXE 並保留設定檔。
 
-          [使用說明]($GITHUB_SERVER_URL/$GH_REPO/blob/$tag/README.md) · [測試範圍]($GITHUB_SERVER_URL/$GH_REPO/blob/$tag/docs/PREVIEW.md)"
+          [使用說明]($GITHUB_SERVER_URL/$GH_REPO/blob/$tag/README.md) · [測試範圍]($GITHUB_SERVER_URL/$GH_REPO/blob/$tag/docs/VALIDATION.md)"

@@ -2,13 +2,13 @@
 
 [文件首頁](../README.md) / [產品需求](PRD.md) / [Windows Audio](AUDIO.md) / [程式架構](ARCHITECTURE.md) / [開發順序](ROADMAP.md)
 
-第一版要驗證選對裝置、快速切換，以及保留使用者在 Windows 做的變更。逐項進度見 [TODO](../TODO.md)，各版結果見 [v1.0 與 v1.1 Preview 驗證紀錄](PREVIEW.md) 和 [v0.1 Prototype 驗證紀錄](PROTOTYPE.md)。預設測試不切換裝置、不播放、不收音，硬體測試需個別啟用。
+第一版要驗證選對裝置、快速切換，以及保留使用者在 Windows 做的變更。逐項進度見 [TODO](../TODO.md)，各版結果見 [v1.0 與 v1.1 驗證紀錄](VALIDATION.md) 和 [v0.1 Prototype 驗證紀錄](PROTOTYPE.md)。預設測試不切換裝置、不播放、不收音，硬體測試需個別啟用。
 
 | 目的 | 從這裡開始 |
 | --- | --- |
 | 驗證選擇、排序或排程 | [Unit Test](#unit-test) |
 | 逐項驗收 [TODO](../TODO.md) | [v1.0 驗收案例](#v10-驗收案例) |
-| 驗證圖片、還原與重新對應 | [v1.1 預覽驗收](#v11-預覽驗收) |
+| 驗證圖片、還原與重新對應 | [v1.1 功能驗收](#v11-功能驗收) |
 | 第一次在實機測試 | [實機測試前準備](#實機測試前準備) → [驗證一次完整切換](#驗證一次完整切換) |
 | 已經遇到問題 | [除錯流程](#除錯流程) → [記錄與還原](#記錄與還原) |
 | 版本驗收 | [Windows Integration Test 與手動驗收](#windows-integration-test-與手動驗收) · [效能量測](#效能量測) |
@@ -144,9 +144,9 @@ cargo test --release --locked --test portable -- --ignored
 - OSD 測試使用雙向 Keep Current，各測三次 500、1000 ms，再關閉成功提示並模擬回讀失敗。每 10 ms 檢查 GPUI 視窗 handle，與實際螢幕出現、消失時間可能有差異。
 - Portable 測試將 Release EXE 複製到獨立的中文路徑，先用 `--login` 隱藏啟動，再以隱藏的第二個程序喚回主視窗。確認原程序持有視窗、正常關閉且設定未變。執行前先關閉常駐程式。
 
-## v1.1 預覽驗收
+## v1.1 功能驗收
 
-先執行 `cargo test --locked --test v11`。關閉常駐程式後，再執行 `cargo test --release --locked --bin AudIoSwitch gpui_restore_and_device_management -- --ignored --test-threads=1`。此案例在隔離目錄確認還原後可讀取圖片，顯示找不到的裝置，取消預覽後選擇及備份仍在。各版對話框的實測範圍見[操作驗證](PREVIEW.md#操作驗證)。
+先執行 `cargo test --locked --test v11`。關閉常駐程式後，再執行 `cargo test --release --locked --bin AudIoSwitch gpui_restore_and_device_management -- --ignored --test-threads=1`。此案例在隔離目錄確認還原後可讀取圖片，顯示找不到的裝置，取消預覽後選擇及備份仍在。各版對話框的實測範圍見[操作驗證](VALIDATION.md#操作驗證)。
 
 | 案例 | 操作 | 通過條件 |
 | --- | --- | --- |

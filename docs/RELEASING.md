@@ -2,7 +2,9 @@
 
 [回到 README](../README.md) · [Windows Release workflow](../.github/workflows/release.yml) · [執行紀錄](https://github.com/AwinHuang/AudIoSwitch/actions/workflows/release.yml) · [下載頁](https://github.com/AwinHuang/AudIoSwitch/releases)
 
-一般推送到 `main` 不會發版。推送 `v主版號.次版號.修訂號` 格式的 Git tag 時，GitHub Actions 會建置該 tag 指向的 commit。版本必須與 `Cargo.toml` 一致。配合目前的 Preview 階段，`v0.x.y` 會公開標為 **Pre-release**，從 `v1.0.0` 起發布正式版。
+一般推送到 `main` 不會發版。推送 `v主版號.次版號.修訂號` 格式的 Git tag 時，GitHub Actions 會建置該 tag 指向的 commit。三段版號都必須是數字，並與 `Cargo.toml` 一致。帶有 `-beta` 或 `-rc` 等後綴的 tag 不會觸發發版。
+
+每次成功發布的版本都會設為 **Latest**，包括 `v0.x.y`。請依版本順序推送，避免補發舊版時取代[最新版下載頁](https://github.com/AwinHuang/AudIoSwitch/releases/latest)的內容。
 
 ```text
 Run workflow ---+
@@ -36,7 +38,7 @@ git tag -a v0.1.2 -m "AudIoSwitch v0.1.2"
 git push origin refs/tags/v0.1.2
 ```
 
-到 **Actions** 查看 `build` 和 `publish`。成功後在 **Releases → Assets** 確認 ZIP 和 SHA-256，分享該版的 Release 連結。公開 repository 的 Pre-release 也可以公開下載。
+到 **Actions** 查看 `build` 和 `publish`。成功後確認首頁的 **Releases** 指向新版本，並在 **Assets** 核對 ZIP 和 SHA-256。
 
 ## 核對下載檔
 

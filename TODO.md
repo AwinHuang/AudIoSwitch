@@ -1,4 +1,4 @@
-# AudIoSwitch v1.0 驗收與 v1.1 預覽
+# AudIoSwitch v1.0 與 v1.1 驗收
 
 目標是讓使用者能快速切換、保留手動變更，並在裝置或設定出錯時恢復使用。範圍依 [Roadmap](docs/ROADMAP.md#v10-日常使用) 與 [PRD](docs/PRD.md)。每列代碼對應 [測試計畫](docs/TESTING.md#v10-驗收案例)。完成實作後仍需記錄實測結果，通過該列驗收才能勾選。
 
@@ -12,7 +12,7 @@
 - [x] 將共用樣式延伸到主視窗、編輯器、裝置管理、設定與 OSD。寬版與窄版實測底部操作保持可見。
 - [ ] S04　已確認 Light、Dark。待切換 Windows 高對比、系統主題、透明與動畫偏好。
 
-本機 UI Preview，Windows 11 build 26300，175% 縮放。Debug 與 Release 預設各 46 項通過、14 項略過，另跑六項 GPUI 測試均通過。Release 首次預覽至 GPUI frame callback 單次 16.11 ms，未計長按判斷及螢幕呈現。ZIP 內含 EXE 與 Tabler 授權檔，解壓資料流的 EXE SHA-256 前綴為 `1137990D`，已核對 Release build。未執行真實音訊切換、播放或收音。
+本機 UI 測試，Windows 11 build 26300，175% 縮放。Debug 與 Release 預設各 46 項通過、14 項略過，另跑六項 GPUI 測試均通過。Release 首次預覽至 GPUI frame callback 單次 16.11 ms，未計長按判斷及螢幕呈現。ZIP 內含 EXE 與 Tabler 授權檔，解壓資料流的 EXE SHA-256 前綴為 `1137990D`，已核對 Release build。未執行真實音訊切換、播放或收音。
 
 v1.0 仍在實機驗收。下表的勾選代表該列已符合[測試計畫](docs/TESTING.md#v10-驗收案例)的完整條件。Windows 登入、睡眠、真實裝置與舊版格式等限制列在各項旁，未驗證的項目保留空格。v1.1 已開始實作，兩版的 EXE 和量測紀錄分開保存。
 
@@ -26,14 +26,14 @@ v1.0 仍在實機驗收。下表的勾選代表該列已符合[測試計畫](doc
 - [x] 匯入 PNG、JPEG、WebP、ICO，縮圖後依內容共用。恢復預設時保留其他裝置的圖片。
 - [x] 匯出主檔與引用圖片，驗證 ZIP、預覽衝突、確認還原並保留本機資料目錄。
 - [x] 逐方向列出找不到的 Endpoint ID 與受影響的 Profile。確認後一起更新裝置及圖示對應。
-- [ ] 依 [v1.1 預覽驗收](docs/TESTING.md#v11-預覽驗收)完成圖片選擇器、跨機還原與實體裝置重新對應驗收。
+- [ ] 依 [v1.1 功能驗收](docs/TESTING.md#v11-功能驗收)完成圖片選擇器、跨機還原與實體裝置重新對應驗收。
 
 ### v1.0 驗收原則
 
 - **可以直接完成**　Profile 編輯、搜尋、排序、主題、OSD、通知、登入啟動、設定復原及診斷都有現成的資料結構或平台入口。已補上對應實作。改用其他設定與備份復原時，本次只讀取音訊。
 - **需要兩層證據**　受限於設備、Windows 工作階段或使用者操作的案例，先測純邏輯及隔離目錄，再補實機。特別留意真的能收到服務恢復事件、焦點是否歸還、Toast 是否可點擊。
 - **需先確認資料格式**　現有程式明確拒絕 Schema 0 和 99。缺少可辨識的舊版主檔前，保留此保護。相同 Schema 的舊設定已能讀回。
-- **優先驗收**　先跑 A01–A02 與 C01–C05，再測日常操作，最後用同一個 Release build 重測 R01–R03。測試通過前保留 Preview 標記。
+- **優先驗收**　先跑 A01–A02 與 C01–C05，再測日常操作，最後用同一個 Release build 重測 R01–R03。尚未驗證的項目維持未勾選。
 
 ## 先保護使用者的選擇與資料
 
@@ -75,27 +75,27 @@ v1.0 仍在實機驗收。下表的勾選代表該列已符合[測試計畫](doc
 | [ ] D03 | 選用 Debug Logging | 預設關閉、限制大小，可追蹤單次 Apply 的決策與回讀 | 輪替、大小上限、唯讀 Log 與 GPUI Apply 記錄通過，待連續套用至輪替與目錄權限測試 |
 | [ ] R01 | 正式常駐效能量測 | Release 縮至 Tray，600 秒後記錄 CPU、Working Set、GPU 與操作延遲 | 已完成新一輪常駐取樣。快捷鍵、Overlay 計時為另一版，待同版完整切換延遲 |
 | [ ] R02 | Windows 與硬體驗收 | 記錄 Tray、焦點、DPI、各 Role、既有串流及實體拔插的結果與限制 | 部分驗收。見下方實測紀錄 |
-| [ ] R03 | Portable ZIP | 用乾淨目錄解壓並驗證同一份待發行版本 | Preview 解壓、啟動、Tray 與重複啟動通過，待正式版離線驗收 |
+| [ ] R03 | Portable ZIP | 用乾淨目錄解壓並驗證同一份待發行版本 | 本機建置的 ZIP 已通過解壓、啟動、Tray 與重複啟動測試，待驗收公開發行檔的離線操作 |
 
 ## 本輪實測紀錄
 
-2026-12-24，Windows 11 build 26300，x86_64 MSVC。套件版本 0.1.1，均為本機 Preview。
+2026-12-24，Windows 11 build 26300，x86_64 MSVC。套件版本 0.1.1，均為本機建置。
 
 | 範圍 | 證據與限制 |
 | --- | --- |
 | v1.0 常駐樣本 | `target/AudIoSwitch-v1.0-preview-windows-x64.zip` · ZIP SHA-256 前綴 `86552473D3E2`、EXE `C9616258F899`。乾淨目錄解壓核對，另建一筆未選取的雙向 Keep Current。以 `--login` 啟動，視窗隱藏，DPI 168，Explorer 找得到 Tray |
-| v1.1 預覽 | `target/AudIoSwitch-v1.1-preview-windows-x64.zip` · ZIP SHA-256 前綴 `22F3286A9CAF`、EXE `A68B31400072`。確認只含單一 EXE，與 Release build 相符 |
+| v1.1 本機建置 | `target/AudIoSwitch-v1.1-preview-windows-x64.zip` · ZIP SHA-256 前綴 `22F3286A9CAF`、EXE `A68B31400072`。確認只含單一 EXE，與 Release build 相符 |
 | 裝置清單 | fmt、Clippy、Release build 通過。Debug、Release 各 44 項通過，預設略過 13 項。另跑 Release GPUI 同名輸入與輸出、方向隔離、取消及草稿測試通過。隔離視窗實測直接點選、捲動、Esc、取消、點背景、維持原狀，以及 640 × 480 下的同名方向標示。未切換系統裝置 |
 | 固定順序版 | `target/AudIoSwitch-v1.1-preview-6D8BED6502A4.zip` · ZIP SHA-256 前綴 `6D8BED6502A4`、EXE `BE6DD1F8AC7D` |
 | 固定順序與最小化 | 新版通過 fmt、Clippy、Release build，Debug 與 Release 各 43 項通過，預設略過 12 項。另跑重複啟動、GPUI 設定預覽及最小化還原共 3 項均通過。以非字母順序驗證選取、重載、正反循環。Windows 最小化後視窗隱藏，Explorer 回報圖示 56 × 84 px。由 Tray 還原事件喚回設定草稿，未實測滑鼠雙擊 |
-| 上一版預覽 | `target/AudIoSwitch-v1.1-preview-6846463BB3FA.zip` · ZIP SHA-256 前綴 `6846463BB3FA`、EXE `A6335850954E`。以下為更新排序及最小化前的驗收紀錄 |
-| ZIP 實測 | 用 v1.1 預覽解壓的 EXE 還原另一目錄匯出的設定。預覽後取消，主檔 SHA-256 前綴仍為 `82F362CA99FD`，未產生備份。再次預覽並確認後由 2 筆變為 3 筆 Profile，`.bak` 與原主檔逐位元相同。本機目錄保留，選擇與 MRU 皆為空 |
+| 上一版建置 | `target/AudIoSwitch-v1.1-preview-6846463BB3FA.zip` · ZIP SHA-256 前綴 `6846463BB3FA`、EXE `A6335850954E`。以下為更新排序及最小化前的驗收紀錄 |
+| ZIP 實測 | 用 v1.1 ZIP 解壓後的 EXE 還原另一目錄匯出的設定。預覽後取消，主檔 SHA-256 前綴仍為 `82F362CA99FD`，未產生備份。再次預覽並確認後由 2 筆變為 3 筆 Profile，`.bak` 與原主檔逐位元相同。本機目錄保留，選擇與 MRU 皆為空 |
 | Rust | `cargo fmt --check`、`cargo clippy --locked --all-targets -- -D warnings`、`cargo build --release --locked` 通過。Debug、Release 各 42 項通過，0 失敗，預設各略過 11 項 |
 | Windows | 另跑 Release 列舉、服務訂閱、Worker 重建與快捷鍵衝突測試。送給測試 thread 的正反向 WM_HOTKEY 至預覽佇列各取一次，分別為 0.2946、0.0135 ms。未涵蓋實體按鍵與音訊切換 |
 | 重複啟動 | 常駐取樣版的第二程序退出碼為 0，原視窗仍隱藏。新增 `tests/portable.rs` 重現。修正後檢查原視窗可見、同一 PID、正常退出且未改設定，全部通過 |
 | 常駐結果 | 611.02–674.70 秒共 13 筆，Working Set 平均 54,074,762 bytes，約 51.6 MiB。69.90 秒內 CPU time 增加 31.25 ms。每筆 14 個 GPU Engine 的取樣值合計為 0%，不代表全程為零 |
 | GPUI | Release 的首次預覽至 frame callback 為 14.72 ms。成功 OSD 的 handle 持續時間，設定 500 ms 實測 513.60–514.03 ms，1000 ms 實測 1003.72–1017.46 ms，各三次。ZIP 還原後顯示圖片及離線裝置，取消預覽後選擇與原備份保留 |
-| 桌面操作 | v1.1 初版預覽（EXE 前綴 `7927515256CD`）在隔離目錄以雙向 Keep Current 驗證 P01、P02、P04。兩次 Esc 取消後仍未選取。另在「裝置管理」切換螢幕圖示後恢復預設，從設定的檔案選擇器成功匯出 ZIP |
+| 桌面操作 | v1.1 初版（EXE 前綴 `7927515256CD`）在隔離目錄以雙向 Keep Current 驗證 P01、P02、P04。兩次 Esc 取消後仍未選取。另在「裝置管理」切換螢幕圖示後恢復預設，從設定的檔案選擇器成功匯出 ZIP |
 | 退出處理 | 桌面輔助工具啟動後，三個 GPUI 測試在結束時觸發 AccessKit 的 Thread Local Storage 錯誤。改為關閉前同步隱藏主視窗，重跑三項均正常退出 |
 | v1.1 自動測試 | `tests/v11.rs` 四項通過，含透明度、共用、異常 ZIP、目的地變更、同名候選、原裝置重新上線、圖示衝突與重載 |
 | 未測 | 未切換 Windows 預設裝置，未播放或收音，未重啟服務、登出、調整系統偏好或拔插硬體。G733 麥克風依計畫留待使用者手動驗收 |

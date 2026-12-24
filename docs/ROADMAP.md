@@ -2,7 +2,7 @@
 
 [文件首頁](../README.md) / [產品需求](PRD.md) / [測試計畫](TESTING.md)
 
-v1.0 仍在實機驗收，v1.1 已有本機 Preview。套件版號仍為 0.1.1。各次 build 的驗證範圍見 [Preview 驗證紀錄](PREVIEW.md)，剩餘工作見 [TODO](../TODO.md)，重測步驟見[測試計畫](TESTING.md#v10-驗收案例)。
+v1.0 仍在實機驗收，v1.1 已有本機建置結果。套件版號仍為 0.1.1。各次 build 的驗證範圍見 [驗證紀錄](VALIDATION.md)，剩餘工作見 [TODO](../TODO.md)，重測步驟見[測試計畫](TESTING.md#v10-驗收案例)。
 
 ## v0.1 技術 Prototype
 
@@ -23,7 +23,7 @@ v1.0 仍在實機驗收，v1.1 已有本機 Preview。套件版號仍為 0.1.1�
 
 ## v1.1 個人化與還原
 
-以下功能已接入預覽版。操作與限制見[設定檔與資料管理](CONFIGURATION.md#v11-個人化與還原)，驗證範圍見[測試計畫](TESTING.md#v11-預覽驗收)。
+以下功能已整合到程式中。操作與限制見[設定檔與資料管理](CONFIGURATION.md#v11-個人化與還原)，驗證範圍見[測試計畫](TESTING.md#v11-功能驗收)。
 
 - 區分裝置類型圖示、Input / Output 標記與 Profile 情境圖示。
 - 匯入本機圖片、恢復預設圖示、管理共用圖片。
