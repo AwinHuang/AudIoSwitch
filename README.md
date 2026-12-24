@@ -16,9 +16,10 @@
 
 ### 使用 Portable ZIP
 
-如果 GitHub Releases 提供 Windows 版 Portable ZIP，請下載並解壓縮到有寫入權限的資料夾，開啟 `AudIoSwitch.exe` 即可。程式預設會把設定存放在 EXE 旁。
+1. 開啟 [GitHub Releases](https://github.com/AwinHuang/AudIoSwitch/releases)，在所需版本的 **Assets** 下載 `AudIoSwitch-v版本號-windows-x64.zip`。標示 **Pre-release** 的版本可供試用。
+2. 解壓縮到有寫入權限的資料夾，開啟 `AudIoSwitch.exe`。程式預設會把設定存放在 EXE 旁。
 
-若沒有 Portable ZIP，或你下載的是 **Code → Download ZIP**，請依下方步驟從原始碼建置。
+同名的 `.zip.sha256` 可用來[核對下載檔](docs/RELEASING.md#核對下載檔)。**Source code (zip)** 和 **Code → Download ZIP** 只有原始碼，需依下方步驟建置。
 
 ### 從原始碼建置
 
@@ -98,6 +99,6 @@ AudIoSwitch 只切換 Windows 的一般預設輸入與輸出，不主動修改�
 
 ## 開發與授權
 
-AudIoSwitch 使用 Rust、GPUI 與 Win32 開發。[程式架構](docs/ARCHITECTURE.md) · [Windows Audio 整合](docs/AUDIO.md) · [測試指南](docs/TESTING.md) · [驗收進度](TODO.md)
+AudIoSwitch 使用 Rust、GPUI 與 Win32 開發。[程式架構](docs/ARCHITECTURE.md) · [Windows Audio 整合](docs/AUDIO.md) · [測試指南](docs/TESTING.md) · [發版指南](docs/RELEASING.md) · [驗收進度](TODO.md)
 
 AudIoSwitch 採用 [MIT License](LICENSE)。線條圖示來自 [Tabler Icons v3.34.1](https://github.com/tabler/tabler-icons/tree/v3.34.1)，另有[原作者的 MIT License](assets/tabler/LICENSE)。散布程式時請一併附上這兩份授權文件。
