@@ -8,9 +8,18 @@
 
 [**Descargar ZIP portátil para Windows x64**](https://github.com/AwinHuang/AudIoSwitch/releases/latest) · En **Assets**, elige el archivo que termina en `-windows-x64.zip`.
 
-![Switcher muestra los perfiles Trabajo, Reunión, Juego y Película](docs/assets/design/switcher-light.png)
+![Switcher muestra los perfiles Trabajo, Reunión, Juego y Película](docs/assets/readme/es/switcher-light.png)
 
-Dispositivos simulados e interfaz en chino tradicional. Trabajo (工作) está aplicado. El borde turquesa indica que se aplicará Reunión (會議) al soltar las teclas. [Tema oscuro](docs/assets/design/switcher-dark.png)
+El perfil Trabajo está activo. Al soltar las teclas se aplica Reunión, marcado con un borde turquesa. Los dispositivos son simulados.
+
+[Tema oscuro](docs/assets/readme/es/switcher-dark.png) · [Perfiles](docs/assets/readme/es/profiles.png) · [Editar perfil](docs/assets/readme/es/editor.png)
+
+<details>
+<summary>Ver cómo cambiar de Trabajo a Juego y volver (GIF)</summary>
+
+![Primero se muestra la vista previa de Reunión y después se aplica Juego. Al recorrer los perfiles en sentido inverso se vuelve a Trabajo.](docs/assets/readme/es/switcher.gif)
+
+</details>
 
 [Instalación](#instalación) · [Primer cambio](#primer-cambio) · [Atajos](#atajos) · [Personalización](#personalización) · [Preguntas frecuentes](#preguntas-frecuentes) · [Actualizaciones y copias de seguridad](#actualizaciones-y-copias-de-seguridad) · [Desarrollo y licencia](#desarrollo-y-licencia)
 
@@ -18,7 +27,7 @@ Dispositivos simulados e interfaz en chino tradicional. Trabajo (工作) está a
 
 Probado en Windows 11 x64. Quedan combinaciones de hardware por verificar. Extrae el ZIP de [Releases](https://github.com/AwinHuang/AudIoSwitch/releases) en una carpeta con permiso de escritura y abre `AudIoSwitch.exe`. Los ajustes se guardan junto al EXE de forma predeterminada. Compara el SHA-256 con el archivo `.zip.sha256` correspondiente. **Source code (zip)** y **Code → Download ZIP** solo incluyen el código fuente.
 
-**Cambiar el idioma** — En **Ajustes → General → Idioma de la interfaz**, elige un idioma o **Idioma del sistema** y pulsa **Guardar ajustes**. El cambio es inmediato. Los seis idiomas funcionan sin conexión. Si tu versión no incluye esta opción, compila el código actual como se indica a continuación.
+**Cambiar el idioma** — En **Ajustes → General → Idioma de la interfaz**, elige un idioma o **Idioma del sistema** y pulsa **Guardar ajustes**. El cambio es inmediato. Los seis idiomas funcionan sin conexión.
 
 ### Compilar desde el código fuente
 

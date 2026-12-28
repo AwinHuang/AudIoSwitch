@@ -544,3 +544,7 @@ mod native;
 #[cfg(test)]
 #[path = "language_test.rs"]
 mod language_test;
+
+#[cfg(test)]
+#[path = "readme_capture.rs"]
+mod readme_capture;

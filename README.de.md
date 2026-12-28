@@ -8,9 +8,18 @@ Am Schreibtisch nutzt du Lautsprecher, für Besprechungen ein Headset und zum Sp
 
 [**Portable ZIP für Windows x64 herunterladen**](https://github.com/AwinHuang/AudIoSwitch/releases/latest) · Wähle unter **Assets** die Datei mit der Endung `-windows-x64.zip`.
 
-![Switcher mit Profilen für Arbeit, Besprechung, Spiel und Film](docs/assets/design/switcher-light.png)
+![Switcher mit Profilen für Arbeit, Besprechung, Spiel und Film](docs/assets/readme/de/switcher-light.png)
 
-Simulierte Geräte, Oberfläche auf traditionellem Chinesisch. Arbeit (工作) ist aktiv. Der türkisfarbene Rahmen zeigt die Besprechung (會議), die beim Loslassen aktiviert wird. [Dunkles Design](docs/assets/design/switcher-dark.png)
+„Arbeit“ ist aktiv. Beim Loslassen der Tasten wird das türkis umrandete Profil „Besprechung“ aktiviert. Die Aufnahmen zeigen simulierte Geräte.
+
+[Dunkles Design](docs/assets/readme/de/switcher-dark.png) · [Profile](docs/assets/readme/de/profiles.png) · [Profil bearbeiten](docs/assets/readme/de/editor.png)
+
+<details>
+<summary>Wechsel von „Arbeit“ zu „Spiel“ und zurück ansehen (GIF)</summary>
+
+![Die Vorschau zeigt zuerst „Besprechung“, dann „Spiel“. Nach dem Wechsel zu „Spiel“ geht es in umgekehrter Reihenfolge zurück zu „Arbeit“.](docs/assets/readme/de/switcher.gif)
+
+</details>
 
 [Installation](#installation) · [Erster Wechsel](#erster-wechsel) · [Tastenkürzel](#tastenkürzel) · [Personalisierung](#personalisierung) · [Häufige Fragen](#häufige-fragen) · [Updates und Sicherungen](#updates-und-sicherungen) · [Entwicklung und Lizenz](#entwicklung-und-lizenz)
 
@@ -18,7 +27,7 @@ Simulierte Geräte, Oberfläche auf traditionellem Chinesisch. Arbeit (工作) i
 
 Unter Windows 11 x64 getestet. Einige Gerätekombinationen sind noch in Prüfung. Entpacke die ZIP aus den [Releases](https://github.com/AwinHuang/AudIoSwitch/releases) in einen beschreibbaren Ordner und starte `AudIoSwitch.exe`. Die Einstellungen liegen standardmäßig neben der EXE. Vergleiche die SHA-256-Prüfsumme mit der passenden Datei `.zip.sha256`. **Source code (zip)** und **Code → Download ZIP** enthalten nur Quellcode.
 
-**Sprache ändern** — Wähle unter **Einstellungen → Allgemein → Anzeigesprache** deine Sprache oder **Systemsprache**. Mit **Einstellungen speichern** gilt die Auswahl sofort. Alle sechs Sprachen funktionieren offline. Fehlt diese Option in deiner Version, baue die aktuelle Version wie unten beschrieben aus dem Quellcode.
+**Sprache ändern** — Wähle unter **Einstellungen → Allgemein → Anzeigesprache** deine Sprache oder **Systemsprache**. Mit **Einstellungen speichern** gilt die Auswahl sofort. Alle sechs Sprachen funktionieren offline.
 
 ### Aus dem Quellcode bauen
 

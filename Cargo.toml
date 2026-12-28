@@ -1,6 +1,6 @@
 [package]
 name = "audioswitch"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
 license = "MIT"
 
@@ -37,6 +37,7 @@ windows = { version = "0.62", features = [
 ] }
 
 [target.'cfg(windows)'.dev-dependencies]
+image = { version = "0.25", default-features = false, features = ["gif"] }
 wasapi = "0.28"
 rustfft = "6"
 

@@ -8,9 +8,18 @@ Des enceintes au bureau, un casque en réunion et un micro dédié pour jouer ? 
 
 [**Télécharger le ZIP portable pour Windows x64**](https://github.com/AwinHuang/AudIoSwitch/releases/latest) · Dans **Assets**, choisissez le fichier qui se termine par `-windows-x64.zip`.
 
-![Switcher présente les profils Travail, Réunion, Jeu et Film](docs/assets/design/switcher-light.png)
+![Switcher présente les profils Travail, Réunion, Jeu et Film](docs/assets/readme/fr/switcher-light.png)
 
-Appareils simulés et interface en chinois traditionnel. Travail (工作) est appliqué. Le cadre turquoise indique le profil Réunion (會議) qui sera appliqué au relâchement des touches. [Thème sombre](docs/assets/design/switcher-dark.png)
+Le profil « Travail » est actif. Relâchez les touches pour passer à « Réunion », encadré en turquoise. Les appareils sont simulés.
+
+[Thème sombre](docs/assets/readme/fr/switcher-dark.png) · [Profils](docs/assets/readme/fr/profiles.png) · [Modifier un profil](docs/assets/readme/fr/editor.png)
+
+<details>
+<summary>Voir le passage de Travail à Jeu et le retour à Travail (GIF)</summary>
+
+![Après un aperçu de Réunion, le profil Jeu est sélectionné puis appliqué. Le défilement en sens inverse permet de revenir à Travail.](docs/assets/readme/fr/switcher.gif)
+
+</details>
 
 [Installation](#installation) · [Premier changement](#premier-changement) · [Raccourcis](#raccourcis) · [Personnalisation](#personnalisation) · [Questions fréquentes](#questions-fréquentes) · [Mise à jour et sauvegarde](#mise-à-jour-et-sauvegarde) · [Développement et licence](#développement-et-licence)
 
@@ -18,7 +27,7 @@ Appareils simulés et interface en chinois traditionnel. Travail (工作) est ap
 
 Testé sous Windows 11 x64. Certaines configurations matérielles restent à vérifier. Extrayez le ZIP des [versions publiées](https://github.com/AwinHuang/AudIoSwitch/releases) dans un dossier accessible en écriture et lancez `AudIoSwitch.exe`. Par défaut, les paramètres sont enregistrés à côté de l’EXE. Vérifiez la somme SHA-256 avec le fichier `.zip.sha256` correspondant. **Source code (zip)** et **Code → Download ZIP** contiennent uniquement les sources.
 
-**Changer de langue** — Dans **Paramètres → Général → Langue d’affichage**, choisissez une langue ou **Langue du système**, puis cliquez sur **Enregistrer les paramètres**. Le changement est immédiat. Les six langues fonctionnent hors ligne. Si cette option manque dans votre version, compilez les sources actuelles comme indiqué ci-dessous.
+**Changer de langue** — Dans **Paramètres → Général → Langue d’affichage**, choisissez une langue ou **Langue du système**, puis cliquez sur **Enregistrer les paramètres**. Le changement est immédiat. Les six langues fonctionnent hors ligne.
 
 ### Compilation à partir des sources
 

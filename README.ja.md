@@ -8,9 +8,18 @@
 
 [**Windows x64 ポータブル版をダウンロード**](https://github.com/AwinHuang/AudIoSwitch/releases/latest) · **Assets** で末尾が `-windows-x64.zip` のファイルを選んでください。
 
-![仕事、会議、ゲーム、映画の音声設定を並べた Switcher](docs/assets/design/switcher-light.png)
+![仕事、会議、ゲーム、映画の音声設定を並べた Switcher](docs/assets/readme/ja/switcher-light.png)
 
-繁体字中国語の画面と模擬デバイスを使用しています。仕事（工作）が適用済みで、青緑の枠の会議（會議）がキーを離すと適用されます。[ダークモード](docs/assets/design/switcher-dark.png)
+「仕事」が適用中です。キーを離すと、青緑の枠で囲まれた「会議」に切り替わります。画面には模擬デバイスを使用しています。
+
+[ダークモード](docs/assets/readme/ja/switcher-dark.png) · [プロファイル一覧](docs/assets/readme/ja/profiles.png) · [プロファイルの編集](docs/assets/readme/ja/editor.png)
+
+<details>
+<summary>仕事からゲームに切り替えて戻す操作を見る (GIF)</summary>
+
+![「会議」をプレビューし、「ゲーム」に移動して適用します。次に逆方向へ移動し、「仕事」に戻します。](docs/assets/readme/ja/switcher.gif)
+
+</details>
 
 [インストール](#インストール) · [初めての切り替え](#初めての切り替え) · [ショートカット](#ショートカット) · [カスタマイズ](#カスタマイズ) · [よくある質問](#よくある質問) · [更新とバックアップ](#更新とバックアップ) · [開発とライセンス](#開発とライセンス)
 
@@ -18,7 +27,7 @@
 
 Windows 11 x64 でテスト済みです。一部の実機構成は検証中です。[Releases](https://github.com/AwinHuang/AudIoSwitch/releases) の ZIP を書き込み可能なフォルダーに展開し、`AudIoSwitch.exe` を起動します。設定は既定で EXE と同じ場所に保存されます。同名の `.zip.sha256` で照合できます。**Source code (zip)** と **Code → Download ZIP** はソースのみです。
 
-**表示言語**　「設定 → 一般 → 表示言語」で「日本語」または「システムに合わせる」を選び、「設定を保存」を押すとすぐに反映されます。全 6 言語をオフラインで使用できます。この項目がない場合は、以下の手順で最新のソースからビルドしてください。
+**表示言語**　「設定 → 一般 → 表示言語」で「日本語」または「システムに合わせる」を選び、「設定を保存」を押すとすぐに反映されます。全 6 言語をオフラインで使用できます。
 
 ### ソースからビルド
 

@@ -4,6 +4,12 @@
 
 2026-12-24 在 Windows 11 build 26300、x86_64 MSVC 上驗證本機建置結果。套件版號沿用 0.1.1，以下用 EXE 的 SHA-256 前綴區分各次 build。v1.0 仍在實機驗收，v1.1 已完成部分功能測試。逐項進度以 [TODO](../TODO.md) 為準，早期結果見 [Prototype](PROTOTYPE.md)。
 
+## v0.1.2 多語言實機畫面
+
+2026-12-28 在 Windows 互動式桌面執行 [GPUI 畫面擷取](I18N.md#更新-readme-實機畫面)，逐語檢視六份 README 的情境列表、編輯器及兩種主題的 Switcher。每段 GIF 包含六個實際畫面，循環時間 9.6 秒。情境名稱和音訊裝置使用範例資料，確認操作後由測試程式模擬裝置狀態，沒有切換 Windows 的實體裝置。
+
+本機 `cargo fmt --check`、Clippy（全部 targets，警告視為錯誤）和 Release 建置通過。Release 預設測試 56 項通過、18 項略過，另行執行畫面擷取通過。README 測試已改為逐語核對圖片路徑。以下保留發版前的測試紀錄。
+
 ## 多語言驗證
 
 2026-12-28 在 Windows 11 build 26300、x86_64-pc-windows-msvc、Rust 1.100.1 測試。系統 UI 為繁體中文。操作指令見[測試指南](TESTING.md#多語言驗證)，語言與實作邊界見[多語言指南](I18N.md)。

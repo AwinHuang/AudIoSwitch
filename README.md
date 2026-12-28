@@ -2,15 +2,24 @@
 
 **English** · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Español](README.es.md)
 
-**Multiple devices. Different setups. One shortcut.**
+**Alt+Tab for your Windows audio devices.**
 
-Desktop speakers for work, a headset for meetings and a dedicated mic for games? Save each pair of Windows default output and input devices as a profile. Switch like `Alt+Tab` — hold to preview, release to apply. For a movie, send sound to the TV and leave the microphone alone.
+Desktop speakers for work, a headset with a desk mic for meetings, and the headset mic for games? Save each pair of Windows default output and input devices as a profile. Switch like `Alt+Tab` — hold to preview, release to apply. For a movie, send sound to the TV and leave the microphone alone.
 
 [**Download the portable Windows x64 ZIP**](https://github.com/AwinHuang/AudIoSwitch/releases/latest) · Under **Assets**, choose the file ending in `-windows-x64.zip`.
 
-![Switcher with profiles for work, meetings, games and movies](docs/assets/design/switcher-light.png)
+![Switcher with profiles for work, meetings, games and movies](docs/assets/readme/en/switcher-light.png)
 
-Simulated devices, Traditional Chinese interface. Work (工作) is applied. The teal outline around Meeting (會議) shows what will be applied on release. [Dark mode](docs/assets/design/switcher-dark.png)
+Work is active. Release the shortcut to switch to Meeting, outlined in teal. The screenshots use simulated devices.
+
+[Dark mode](docs/assets/readme/en/switcher-dark.png) · [Profiles](docs/assets/readme/en/profiles.png) · [Profile editor](docs/assets/readme/en/editor.png)
+
+<details>
+<summary>Watch the switch from Work to Gaming and back (GIF)</summary>
+
+![The shortcut previews Meeting, moves to Gaming, then applies it. The second pass goes back to Work.](docs/assets/readme/en/switcher.gif)
+
+</details>
 
 [Install](#install) · [First switch](#first-switch) · [Shortcuts](#shortcuts) · [Personalization](#personalization) · [FAQ](#faq) · [Updates and backups](#updates-and-backups) · [Development and license](#development-and-license)
 
@@ -18,7 +27,7 @@ Simulated devices, Traditional Chinese interface. Work (工作) is applied. The 
 
 Tested on Windows 11 x64. Some hardware combinations still need testing. Extract the ZIP from [Releases](https://github.com/AwinHuang/AudIoSwitch/releases) to a writable folder and run `AudIoSwitch.exe`. Settings live next to the EXE by default. Compare the archive’s SHA-256 with the matching `.zip.sha256` file. **Source code (zip)** and **Code → Download ZIP** contain source files only.
 
-**Change language** — Open **Settings → General → Display language**, choose a language or **Use system language**, then click **Save settings**. The change takes effect immediately. All six languages work offline. If your release lacks this option, build the current source using the steps below.
+**Change language** — Open **Settings → General → Display language**, choose a language or **Use system language**, then click **Save settings**. The change takes effect immediately. All six languages work offline.
 
 ### Build from source
 
