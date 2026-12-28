@@ -7,6 +7,7 @@ use audioswitch::{
     config::{Config, Store},
     profile::*,
 };
+use audioswitch::{i18n, i18n::tr, msg};
 use gpui::Entity;
 use gpui::{
     Bounds, ClipboardItem, Context, Div, FocusHandle, FontWeight, SharedString, Stateful, Window,
@@ -152,28 +153,28 @@ fn should_notify(
 }
 fn side_result(decision: Decision, failed: bool) -> &'static str {
     if failed {
-        return "失敗";
+        return tr("status.failed");
     }
     match decision {
-        Decision::Keep => "維持原狀",
-        Decision::Matched => "已套用",
-        Decision::Change => "與 Windows 不同",
-        Decision::Unavailable(_) => "無法使用",
+        Decision::Keep => tr("profile.keep"),
+        Decision::Matched => tr("status.applied"),
+        Decision::Change => tr("status.different"),
+        Decision::Unavailable(_) => tr("status.unavailable"),
     }
 }
 
 fn target_text(target: &Target, side: &Side) -> String {
     let mut name = target.name(side);
     if name.trim().is_empty() || target.id() == Some(name.as_str()) {
-        name = "未命名裝置".into();
+        name = tr("device.unnamed").into();
     }
     match side.compare(target) {
         Decision::Unavailable(state) => format!(
             "{} · {name}",
             match state {
-                Availability::Disabled => "已停用",
-                Availability::Unplugged => "未插入",
-                _ => "離線",
+                Availability::Disabled => tr("status.disabled"),
+                Availability::Unplugged => tr("status.unplugged"),
+                _ => tr("status.offline"),
             }
         ),
         _ => name,
@@ -209,6 +210,33 @@ fn advance(preview: &mut Option<Preview>, key: Key, config: &Config) -> Option<S
     None
 }
 
+enum AudioIssue {
+    Stopped,
+    Read(String),
+    Apply([Option<String>; 2]),
+}
+
+impl From<&str> for AudioIssue {
+    fn from(reason: &str) -> Self {
+        Self::Read(reason.into())
+    }
+}
+
+impl AudioIssue {
+    fn message(&self) -> String {
+        match self {
+            Self::Stopped => tr("audio.worker").into(),
+            Self::Read(reason) => msg!("audio.read", error = reason),
+            Self::Apply(errors) => errors
+                .iter()
+                .zip(["device.output", "device.input"])
+                .filter_map(|(e, key)| e.as_ref().map(|reason| format!("{} · {reason}", tr(key))))
+                .collect::<Vec<_>>()
+                .join("  "),
+        }
+    }
+}
+
 pub struct Desktop {
     managing: bool,
     remapping: Option<String>,
@@ -217,6 +245,7 @@ pub struct Desktop {
     profile_import: Option<gpui::Task<()>>,
     image_revision: u64,
     notice: Option<String>,
+    input_locale: i18n::Locale,
     prefs: Config,
     search: Entity<InputState>,
     picking: Option<usize>,
@@ -234,7 +263,7 @@ pub struct Desktop {
     snapshot: Snapshot,
     confirmed: bool,
     busy: bool,
-    error: Option<String>,
+    error: Option<AudioIssue>,
     save_error: Option<String>,
     key_error: Option<String>,
     key_tx: async_channel::Sender<Key>,
@@ -269,7 +298,7 @@ impl Desktop {
     ) -> Self {
         let (tx, actions) = async_channel::unbounded();
         let tray = Tray::attach(window, tx)
-            .map_err(|err| platform::message(&format!("無法建立 Tray · {err}")))
+            .map_err(|err| platform::message(&msg!("tray.create", error = err)))
             .ok();
         // GPUI hides windows asynchronously on drop. Deliver deactivation to
         // AccessKit while the UI thread's COM apartment and TLS are still live.
@@ -332,7 +361,7 @@ impl Desktop {
             }
         }
         theme::sync(&config.appearance, cx);
-        let search = cx.new(|cx| InputState::new(window, cx).placeholder("依裝置名稱或 ID 篩選"));
+        let search = cx.new(|cx| InputState::new(window, cx).placeholder(tr("device.filter")));
         cx.subscribe(&search, |_, _, _: &gpui_base::input::InputEvent, cx| {
             cx.notify()
         })
@@ -374,6 +403,7 @@ impl Desktop {
             profile_import: None,
             image_revision: 0,
             notice: None,
+            input_locale: i18n::current(),
             prefs: config.clone(),
             search,
             picking: None,
@@ -400,10 +430,12 @@ impl Desktop {
             tray,
             settings: false,
             close_to_tray: true,
-            global_input: cx.new(|cx| InputState::new(window, cx).placeholder("例如 Ctrl+Alt+J")),
-            name_input: cx.new(|cx| InputState::new(window, cx).placeholder("輸入 Profile 名稱")),
+            global_input: cx
+                .new(|cx| InputState::new(window, cx).placeholder(tr("shortcut.example"))),
+            name_input: cx
+                .new(|cx| InputState::new(window, cx).placeholder(tr("profile.placeholder"))),
             direct_input: cx
-                .new(|cx| InputState::new(window, cx).placeholder("選填，例如 Ctrl+Alt+2")),
+                .new(|cx| InputState::new(window, cx).placeholder(tr("shortcut.optional"))),
             recording: None,
             record_focus: cx.focus_handle(),
             preview: None,
@@ -432,7 +464,7 @@ impl Desktop {
             .store
             .save(&self.config)
             .err()
-            .map(|e| format!("尚未儲存 · {e:#}"));
+            .map(|e| msg!("config.save_error", error = format!("{e:#}")));
     }
     fn request(&mut self, profile: Option<Profile>) {
         self.generation += 1;
@@ -446,7 +478,7 @@ impl Desktop {
             .is_err()
         {
             self.busy = false;
-            self.error = Some("Audio worker 已停止".into());
+            self.error = Some(AudioIssue::Stopped);
         }
     }
     fn select(&mut self, id: &str) {
@@ -464,26 +496,15 @@ impl Desktop {
             self.diagnostics_error =
                 diagnostics::log(&self.store.path, &result, self.config.selected())
                     .err()
-                    .map(|e| format!("Log 無法寫入 · {e}"));
+                    .map(|e| e.to_string());
         }
         let previously_confirmed = self.confirmed;
         match result.snapshot {
             Ok(snapshot) => {
                 self.snapshot = snapshot;
                 self.confirmed = true;
-                if result.applied {
-                    let errors: Vec<_> = result
-                        .errors
-                        .iter()
-                        .enumerate()
-                        .filter_map(|(i, e)| {
-                            e.as_ref().map(|e| format!("{} · {e}", ["輸出", "輸入"][i]))
-                        })
-                        .collect();
-                    self.error = (!errors.is_empty()).then(|| errors.join("  "));
-                } else {
-                    self.error = None;
-                }
+                self.error = (result.applied && result.errors.iter().any(Option::is_some))
+                    .then(|| AudioIssue::Apply(result.errors.clone()));
                 let mut changed = false;
                 for p in &mut self.config.profiles {
                     changed |= p.update_names(&self.snapshot);
@@ -505,20 +526,20 @@ impl Desktop {
                 {
                     match system::toast(current == Status::Unavailable, tray.sender()) {
                         Ok(notification) => self.toast = Some(notification),
-                        Err(e) => self.key_error = Some(format!("無法傳送通知 · {e}")),
+                        Err(e) => self.key_error = Some(msg!("toast.error", error = e)),
                     }
                 }
             }
             Err(e) => {
                 self.confirmed = false;
-                self.error = Some(format!("無法確認目前裝置 · {e}"));
+                self.error = Some(AudioIssue::Read(e));
             }
         }
         self.update_tray();
         self.refresh_preview_images(cx);
         if result.applied && self.generation > 0 && self.preview.is_none() {
             let (label, color) = if self.confirmed && self.error.is_some() {
-                ("套用失敗", RED)
+                (tr("status.apply_failed"), RED)
             } else {
                 self.state()
             };
@@ -534,7 +555,10 @@ impl Desktop {
             let details = if self.confirmed {
                 self.summary(&result.errors)
             } else {
-                self.error.clone().unwrap_or_default()
+                self.error
+                    .as_ref()
+                    .map(AudioIssue::message)
+                    .unwrap_or_default()
             };
             self.overlay(
                 Overlay::Osd {
@@ -558,7 +582,7 @@ impl Desktop {
                     .enumerate()
                     .map(|(i, t)| {
                         let side = &self.snapshot[i];
-                        let label = ["輸出", "輸入"][i];
+                        let label = [tr("device.output"), tr("device.input")][i];
                         let result = side_result(side.compare(t), errors[i].is_some());
                         let detail = if let Some(e) = &errors[i] {
                             e.clone()
@@ -576,24 +600,24 @@ impl Desktop {
     }
     fn state(&self) -> (&'static str, u32) {
         if self.busy {
-            return ("正在套用", MUTED);
+            return (tr("status.applying"), MUTED);
         }
         if !self.confirmed {
             return (
                 if self.error.is_some() {
-                    "無法確認"
+                    tr("status.unknown")
                 } else {
-                    "讀取中"
+                    tr("status.loading")
                 },
                 MUTED,
             );
         }
 
         match status(self.config.selected(), &self.snapshot) {
-            Status::Unselected => ("尚未選擇", MUTED),
-            Status::Applied => ("已套用", TEAL),
-            Status::OutOfSync => ("與 Windows 不同", WARN),
-            Status::Unavailable => ("裝置不可用", RED),
+            Status::Unselected => (tr("status.none"), MUTED),
+            Status::Applied => (tr("status.applied"), TEAL),
+            Status::OutOfSync => (tr("status.different"), WARN),
+            Status::Unavailable => (tr("status.device"), RED),
         }
     }
     fn dismiss(&mut self, cx: &mut Context<Self>) {
@@ -615,7 +639,7 @@ impl Desktop {
     fn key(&mut self, key: Key, cx: &mut Context<Self>) {
         if self.recording.is_some() {
             if matches!(key, Key::Next(_)) {
-                self.key_error = Some("這組按鍵已用於快速切換，請換一組。".into());
+                self.key_error = Some(tr("shortcut.busy").into());
                 cx.notify();
             }
             return;
@@ -626,7 +650,7 @@ impl Desktop {
             Key::Next(_) if !was_open => {
                 self.dismiss(cx);
                 if self.preview.is_none() {
-                    self.key_error = Some("請先建立可切換的 Profile".into());
+                    self.key_error = Some(tr("profile.empty").into());
                 }
             }
             Key::Show => {
@@ -676,13 +700,13 @@ impl Desktop {
                     .config
                     .profiles
                     .iter()
-                    .any(|p| p.name == format!("組合 {i}"))
+                    .any(|p| p.name == msg!("profile.number", number = i))
             })
             .unwrap();
         self.begin_edit(
             Profile {
                 id: format!("{id:?}"),
-                name: format!("組合 {index}"),
+                name: msg!("profile.number", number = index),
                 icon: "monitor".into(),
                 include_in_switcher: true,
                 hotkey: None,
@@ -700,26 +724,29 @@ impl Desktop {
             .child(self.profile_fields(cx))
             .child(self.device_fields(draft, cx));
         let mut actions = row()
+            .flex_wrap()
             .child(
-                button("save", "儲存", true).on_click(cx.listener(|app, _, _, cx| {
+                button("save", tr("common.save"), true).on_click(cx.listener(|app, _, _, cx| {
                     app.key_error = app.save_profile(cx).err().map(|e| format!("{e:#}"));
                     cx.notify();
                 })),
             )
             .child(
-                button("cancel", "取消", false).on_click(cx.listener(|app, _, _, cx| {
-                    app.close_editor();
-                    app.key_error = None;
-                    cx.notify();
-                })),
+                button("cancel", tr("common.cancel"), false).on_click(cx.listener(
+                    |app, _, _, cx| {
+                        app.close_editor();
+                        app.key_error = None;
+                        cx.notify();
+                    },
+                )),
             )
             .child(
                 button(
                     "include",
                     if draft.include_in_switcher {
-                        "已加入 Switcher"
+                        tr("profile.included")
                     } else {
-                        "已排除 Switcher"
+                        tr("profile.excluded")
                     },
                     false,
                 )
@@ -732,7 +759,7 @@ impl Desktop {
             );
         if self.config.profiles.iter().any(|p| p.id == draft.id) {
             actions = actions.child(div().flex_1()).child(
-                button("delete", "刪除組合", false)
+                button("delete", tr("profile.delete"), false)
                     .text_color(color(RED))
                     .on_click(cx.listener(|app, _, _, cx| {
                         app.key(Key::Cancel, cx);
@@ -755,6 +782,17 @@ impl Desktop {
 
 impl Render for Desktop {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if self.input_locale != i18n::current() {
+            self.input_locale = i18n::current();
+            for (input, key) in [
+                (&self.search, "device.filter"),
+                (&self.name_input, "profile.placeholder"),
+                (&self.global_input, "shortcut.example"),
+                (&self.direct_input, "shortcut.optional"),
+            ] {
+                input.update(cx, |state, cx| state.set_placeholder(tr(key), window, cx));
+            }
+        }
         let wide = window.viewport_size().width >= px(824.);
         let mut shell = div()
             .flex()
@@ -803,15 +841,15 @@ impl Render for Desktop {
         };
         let links: [(&str, &[u8]); 3] = [
             (
-                "Profiles",
+                tr("nav.profiles"),
                 include_bytes!("../assets/tabler/layout-grid.svg"),
             ),
             (
-                "裝置管理",
+                tr("nav.devices"),
                 include_bytes!("../assets/tabler/devices-pc.svg"),
             ),
             (
-                "設定",
+                tr("nav.settings"),
                 include_bytes!("../assets/tabler/adjustments-horizontal.svg"),
             ),
         ];
@@ -852,7 +890,7 @@ impl Render for Desktop {
                         }
                         if app.settings
                             && app.unsaved_preferences(cx)
-                            && system::ask("設定尚未儲存。要捨棄變更並離開設定嗎？")
+                            && system::ask(tr("settings.discard"))
                                 != windows::Win32::UI::WindowsAndMessaging::IDYES
                         {
                             return;
@@ -875,8 +913,9 @@ impl Desktop {
     fn system_panel(&self, cx: &mut Context<Self>) -> Div {
         let selected = self.config.selected();
         let (label, state_color) = self.state();
-        let title = selected.map_or("Windows 預設裝置", |p| p.name.as_str());
+        let title = selected.map_or(tr("device.defaults"), |p| p.name.as_str());
         let mut header = row()
+            .flex_wrap()
             .when_some(selected, |h, p| {
                 h.child(self.artwork(&p.icon).image(40., cx))
             })
@@ -897,20 +936,24 @@ impl Desktop {
         if let Some(p) = selected {
             let id = p.id.clone();
             header = header
-                .child(button("reapply", "重新套用", true).on_click(cx.listener(
-                    move |app, _, _, cx| {
-                        app.select(&id);
-                        cx.notify();
-                    },
-                )))
-                .child(button("clear", "取消選擇", false).on_click(cx.listener(
-                    |app, _, _, cx| {
-                        app.config.general.selected_profile = None;
-                        app.request(None);
-                        app.save();
-                        cx.notify();
-                    },
-                )));
+                .child(
+                    button("reapply", tr("profile.reapply"), true).on_click(cx.listener(
+                        move |app, _, _, cx| {
+                            app.select(&id);
+                            cx.notify();
+                        },
+                    )),
+                )
+                .child(
+                    button("clear", tr("profile.clear"), false).on_click(cx.listener(
+                        |app, _, _, cx| {
+                            app.config.general.selected_profile = None;
+                            app.request(None);
+                            app.save();
+                            cx.notify();
+                        },
+                    )),
+                );
         }
         let mut system = panel(column()).px_5().py_3().gap_2().child(header);
         for (i, side) in self.snapshot.iter().enumerate() {
@@ -936,12 +979,12 @@ impl Desktop {
             }
             info = info.child(if self.confirmed {
                 if differs {
-                    text(inline_data("目前使用  ", &actual, ""), MUTED).text_sm()
+                    text(inline_data(tr("device.current"), &actual, ""), MUTED).text_sm()
                 } else {
                     data_text(actual, INK)
                 }
             } else {
-                text("尚未確認", MUTED)
+                text(tr("status.pending"), MUTED)
             });
             if self.show_roles {
                 for (role, id) in [
@@ -957,7 +1000,11 @@ impl Desktop {
             }
             system = system.child(
                 row()
-                    .child(text(["輸出", "輸入"][i], MUTED).w(px(56.)).text_sm())
+                    .child(
+                        text([tr("device.output"), tr("device.input")][i], MUTED)
+                            .w(px(56.))
+                            .text_sm(),
+                    )
                     .child(self.device_image(i, side.console.as_deref()))
                     .child(info),
             );
@@ -983,11 +1030,11 @@ impl Desktop {
         let selected = self.config.selected();
         let content = column().gap_0().flex_1().min_h_0().min_w_0();
         let title = if self.settings {
-            "設定"
+            tr("nav.settings")
         } else if self.managing {
-            "裝置管理"
+            tr("nav.devices")
         } else {
-            "Profiles"
+            tr("nav.profiles")
         };
         let mut page = column()
             .flex_1()
@@ -995,16 +1042,19 @@ impl Desktop {
             .min_h_0()
             .p_5()
             .gap_4()
-            .id(
-                if !self.managing && !self.settings && self.editor.is_some() {
-                    "editor"
-                } else {
-                    title
-                },
-            )
+            .id(if self.settings {
+                "settings"
+            } else if self.managing {
+                "devices"
+            } else if self.editor.is_some() {
+                "editor"
+            } else {
+                "profiles"
+            })
             .overflow_y_scroll()
             .child(
                 row()
+                    .flex_wrap()
                     .child(text(title, INK).text_2xl().font_weight(FontWeight::BOLD))
                     .child(div().flex_1())
                     .when(
@@ -1014,9 +1064,9 @@ impl Desktop {
                                 button(
                                     "roles",
                                     if self.show_roles {
-                                        "收合 Role"
+                                        tr("device.hide_roles")
                                     } else {
-                                        "檢視 Role"
+                                        tr("device.show_roles")
                                     },
                                     false,
                                 )
@@ -1047,7 +1097,7 @@ impl Desktop {
                                     16.,
                                 ))
                                 .child(
-                                    text("重新讀取", INK)
+                                    text(tr("common.refresh"), INK)
                                         .font_weight(FontWeight::MEDIUM)
                                         .text_sm(),
                                 )
@@ -1067,7 +1117,7 @@ impl Desktop {
                 row()
                     .child(message_text(notice, TEAL).text_sm().min_w_0().flex_1())
                     .child(
-                        button("dismiss-notice", "關閉", false).on_click(cx.listener(
+                        button("dismiss-notice", tr("common.close"), false).on_click(cx.listener(
                             |app, _, _, cx| {
                                 app.notice = None;
                                 cx.notify();
@@ -1077,11 +1127,14 @@ impl Desktop {
             );
         }
         for err in [
-            &self.error,
+            &self.error.as_ref().map(AudioIssue::message),
             &self.save_error,
             &self.key_error,
             &self.startup_warning,
-            &self.diagnostics_error,
+            &self
+                .diagnostics_error
+                .as_ref()
+                .map(|e| msg!("diagnostic.write", error = e)),
         ]
         .into_iter()
         .flatten()
@@ -1089,7 +1142,7 @@ impl Desktop {
             page = page.child(message_text(err, RED).text_sm());
         }
         if self.tray.as_ref().is_none_or(|t| !t.visible) {
-            page = page.child(text("無法顯示系統匣圖示，關閉主視窗會結束程式。", RED).text_sm());
+            page = page.child(text(tr("tray.hidden"), RED).text_sm());
         }
         if self.settings {
             return content
@@ -1100,12 +1153,13 @@ impl Desktop {
             return content.child(page.child(self.device_management(cx)));
         }
         let mut section = row()
+            .flex_wrap()
             .child(
                 text(
                     if self.editor.is_some() {
-                        "編輯 Profile"
+                        tr("profile.title")
                     } else {
-                        "所有 Profile"
+                        tr("profile.all")
                     },
                     INK,
                 )
@@ -1118,7 +1172,7 @@ impl Desktop {
             .child(div().flex_1());
         if selected.is_none() && self.editor.is_none() {
             section = section.child(
-                button("import", "載入既有設定", false)
+                button("import", tr("storage.load"), false)
                     .on_click(cx.listener(|app, _, _, cx| app.storage(false, cx))),
             );
         }
@@ -1139,7 +1193,7 @@ impl Desktop {
                             .text_color(theme::on_accent()),
                     )
                     .child(
-                        text("從目前裝置建立", WHITE)
+                        text(tr("profile.new"), WHITE)
                             .text_color(theme::on_accent())
                             .text_sm(),
                     )
@@ -1157,9 +1211,12 @@ impl Desktop {
             }
             return content.child(page);
         } else if self.config.profiles.is_empty() {
-            page=page.child(panel(column()).p_5()
-                .child(text("建立第一個組合",INK).font_weight(FontWeight::SEMIBOLD))
-                .child(text("從目前裝置開始，分別選擇輸出與輸入。只想切換一邊時，另一邊選「維持原狀」。",MUTED).text_sm()));
+            page = page.child(
+                panel(column())
+                    .p_5()
+                    .child(text(tr("profile.first"), INK).font_weight(FontWeight::SEMIBOLD))
+                    .child(text(tr("profile.hint"), MUTED).text_sm()),
+            );
         }
         let mut profiles = column().gap_2();
         for (i, p) in self.config.profiles.iter().enumerate() {
@@ -1179,7 +1236,7 @@ impl Desktop {
                         data_text(
                             format!(
                                 "{} · {}",
-                                ["輸出", "輸入"][i],
+                                [tr("device.output"), tr("device.input")][i],
                                 target_text(target, &self.snapshot[i])
                             ),
                             MUTED,
@@ -1195,7 +1252,7 @@ impl Desktop {
                     let status = if self.direct_keys.contains_key(&p.id) {
                         ""
                     } else {
-                        " 未啟用"
+                        tr("shortcut.inactive")
                     };
                     inline_data(&format!("{name}    ·    "), key, status)
                 }
@@ -1242,38 +1299,46 @@ impl Desktop {
                             )
                             .child(names),
                     )
-                    .child(button(format!("copy-profile-{i}"), "複製", false).on_click(
-                        cx.listener(move |app, _, window, cx| {
-                            if let Some(p) = app.config.profiles.iter().find(|p| p.id == copy) {
-                                match windows::core::GUID::new() {
-                                    Ok(id) => {
-                                        app.begin_edit(p.duplicate(format!("{id:?}")), window, cx)
-                                    }
-                                    Err(e) => app.key_error = Some(e.to_string()),
-                                }
-                            }
-                            cx.notify();
-                        }),
-                    ))
                     .child(
-                        button(format!("edit-{i}"), "編輯", false).on_click(cx.listener(
-                            move |app, _, window, cx| {
+                        button(format!("copy-profile-{i}"), tr("profile.copy"), false).on_click(
+                            cx.listener(move |app, _, window, cx| {
+                                if let Some(p) = app.config.profiles.iter().find(|p| p.id == copy) {
+                                    match windows::core::GUID::new() {
+                                        Ok(id) => app.begin_edit(
+                                            p.duplicate(format!("{id:?}")),
+                                            window,
+                                            cx,
+                                        ),
+                                        Err(e) => app.key_error = Some(e.to_string()),
+                                    }
+                                }
+                                cx.notify();
+                            }),
+                        ),
+                    )
+                    .child(
+                        button(format!("edit-{i}"), tr("profile.edit"), false).on_click(
+                            cx.listener(move |app, _, window, cx| {
                                 if let Some(p) =
                                     app.config.profiles.iter().find(|p| p.id == edit).cloned()
                                 {
                                     app.begin_edit(p, window, cx);
                                 }
                                 cx.notify();
-                            },
-                        )),
+                            }),
+                        ),
                     )
                     .child(
                         button(
                             format!("apply-{i}"),
-                            if current { "重新套用" } else { "套用" },
+                            if current {
+                                tr("profile.reapply")
+                            } else {
+                                tr("profile.apply")
+                            },
                             !current,
                         )
-                        .w(px(90.))
+                        .min_w(px(90.))
                         .flex()
                         .justify_center()
                         .on_click(cx.listener(move |app, _, _, cx| {
@@ -1290,30 +1355,32 @@ impl Desktop {
 
     fn quick_switch(&self, cx: &mut Context<Self>) -> Div {
         let shortcut = match &self.config.hotkeys.switch_profile {
-            Some(s) if self.hotkey.is_some() => inline_data("", s, "  ·  修改"),
-            Some(s) => inline_data("", s, " 未啟用  ·  修改"),
-            None => gpui::StyledText::new("設定快捷鍵"),
+            Some(s) if self.hotkey.is_some() => inline_data("", s, tr("shortcut.change")),
+            Some(s) => inline_data("", s, tr("shortcut.inactive_change")),
+            None => gpui::StyledText::new(tr("shortcut.setup")),
         };
         div().flex_none().px_5().pb_4().pt_1().child(
             panel(row())
                 .px_4()
                 .py_2()
                 .flex_wrap()
-                .child(text("快速切換", MUTED).text_sm())
+                .child(text(tr("shortcut.global"), MUTED).text_sm())
                 .child(div().flex_1())
                 .child(
-                    button("preview", "預覽", false).on_click(cx.listener(|app, _, _, cx| {
-                        app.key(Key::Next(false), cx);
-                        app.key(Key::Show, cx);
-                    })),
+                    button("preview", tr("profile.preview"), false).on_click(cx.listener(
+                        |app, _, _, cx| {
+                            app.key(Key::Next(false), cx);
+                            app.key(Key::Show, cx);
+                        },
+                    )),
                 )
                 .child(
                     button(
                         "order",
                         if self.config.hotkeys.order == Order::Mru {
-                            "最近使用"
+                            tr("profile.recent")
                         } else {
-                            "固定順序"
+                            tr("profile.fixed")
                         },
                         false,
                     )

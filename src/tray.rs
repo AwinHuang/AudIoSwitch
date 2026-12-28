@@ -5,6 +5,7 @@ use audioswitch::{
     config::Config,
     profile::{Snapshot, Status, status},
 };
+use audioswitch::{i18n::tr, msg};
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use std::{
     cell::{Cell, RefCell},
@@ -62,22 +63,22 @@ impl Events {
         let mut entries = self.items.borrow().clone();
         if full && entries.iter().any(|item| item.checked) {
             entries.push(Item {
-                label: "重新套用".into(),
+                label: tr("profile.reapply").into(),
                 checked: false,
                 action: Action::Reapply,
             });
             entries.push(Item {
-                label: "取消選擇".into(),
+                label: tr("profile.clear").into(),
                 checked: false,
                 action: Action::Clear,
             });
         }
         let divider = entries.len();
         for (label, action) in [
-            ("管理 Profile", Action::Show),
-            ("快捷鍵與設定", Action::Settings),
-            ("Windows 音效設定", Action::Sound),
-            ("結束 AudIoSwitch", Action::Exit),
+            (tr("tray.manage"), Action::Show),
+            (tr("settings.title"), Action::Settings),
+            (tr("tray.sound"), Action::Sound),
+            (tr("tray.exit"), Action::Exit),
         ] {
             if full || matches!(action, Action::Show) {
                 entries.push(Item {
@@ -216,10 +217,10 @@ pub struct Tray {
 impl Tray {
     pub fn attach(window: &gpui::Window, tx: async_channel::Sender<Action>) -> Result<Self> {
         let RawWindowHandle::Win32(handle) = HasWindowHandle::window_handle(window)
-            .map_err(|e| anyhow::anyhow!("視窗尚未就緒 · {e}"))?
+            .map_err(|e| anyhow::anyhow!(msg!("tray.not_ready", error = e)))?
             .as_raw()
         else {
-            anyhow::bail!("找不到 Windows 主視窗")
+            anyhow::bail!(tr("tray.no_window"))
         };
         let hwnd = HWND(handle.hwnd.get() as _);
         let events = Rc::new(Events {
@@ -250,7 +251,7 @@ impl Tray {
             unsafe {
                 drop(Rc::from_raw(ptr));
             }
-            anyhow::bail!("無法設定 Tray 訊息處理");
+            anyhow::bail!(tr("tray.handler"));
         }
         tray.set_tip("AudIoSwitch");
         tray.add();
@@ -261,8 +262,12 @@ impl Tray {
     }
     fn set_tip(&mut self, tip: &str) {
         self.data.szTip.fill(0);
-        for (slot, unit) in self.data.szTip[..127].iter_mut().zip(tip.encode_utf16()) {
-            *slot = unit;
+        let mut offset = 0;
+        for ch in tip.chars() {
+            if offset + ch.len_utf16() >= self.data.szTip.len() {
+                break;
+            }
+            offset += ch.encode_utf16(&mut self.data.szTip[offset..]).len();
         }
     }
     pub fn add(&mut self) {
@@ -281,10 +286,8 @@ impl Tray {
                 .iter()
                 .map(|p| {
                     let mark = match status(Some(p), snapshot) {
-                        Status::Unavailable if confirmed => "（離線）",
-                        Status::OutOfSync if confirmed && selected == Some(p) => {
-                            "（與 Windows 不同）"
-                        }
+                        Status::Unavailable if confirmed => tr("tray.offline"),
+                        Status::OutOfSync if confirmed && selected == Some(p) => tr("tray.diff"),
                         _ => "",
                     };
                     Item {
@@ -295,18 +298,19 @@ impl Tray {
                 })
                 .collect(),
         );
-        let name = selected.map_or("尚未選擇", |p| p.name.as_str());
+        let name = selected.map_or(tr("status.none"), |p| p.name.as_str());
         let current = |i: usize| {
             if confirmed {
                 snapshot[i].label(snapshot[i].console.as_deref())
             } else {
-                "尚未確認".into()
+                tr("status.pending").into()
             }
         };
-        let tip = format!(
-            "AudIoSwitch · {name:.24}\n輸出  {:.36}\n輸入  {:.36}",
-            current(0),
-            current(1)
+        let tip = msg!(
+            "tray.tip",
+            name = format!("{name:.24}"),
+            output = format!("{:.36}", current(0)),
+            input = format!("{:.36}", current(1))
         );
         let old = self.data.szTip;
         self.set_tip(&tip);
@@ -334,7 +338,7 @@ impl Tray {
                 SW_SHOW,
             )
         };
-        ensure!(result.0 as usize > 32, "無法開啟音效設定");
+        ensure!(result.0 as usize > 32, tr("tray.sound_error"));
         Ok(())
     }
 }

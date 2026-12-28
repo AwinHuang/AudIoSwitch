@@ -2,6 +2,7 @@ use super::{
     Config, Icon, Store,
     icons::{self, MAX_PNG, bounded},
 };
+use crate::{i18n::tr, msg};
 use anyhow::{Context, Result, ensure};
 use std::{
     collections::{HashMap, HashSet},
@@ -33,29 +34,29 @@ impl Backup {
 
     pub fn open(path: &Path) -> Result<Self> {
         let file = fs::File::open(path)?;
-        ensure!(file.metadata()?.len() <= MAX_TOTAL + MAX_CONFIG, "ZIP 過大");
+        ensure!(
+            file.metadata()?.len() <= MAX_TOTAL + MAX_CONFIG,
+            tr("zip.size")
+        );
         let mut zip = ZipArchive::new(file)?;
-        ensure!(zip.len() <= MAX_ICONS + 1, "ZIP 檔案數過多");
+        ensure!(zip.len() <= MAX_ICONS + 1, tr("zip.count"));
         zip.validate_header_consistency()?;
-        let main = zip.by_name(MAIN).context("ZIP 缺少 AudIoSwitch.toml")?;
-        ensure!(main.is_file() && !main.is_symlink(), "主檔必須是一般檔案");
+        let main = zip.by_name(MAIN).context(tr("zip.config"))?;
+        ensure!(main.is_file() && !main.is_symlink(), tr("zip.file"));
         let text = bounded(main, MAX_CONFIG)?;
         let mut config = Config::parse(std::str::from_utf8(&text)?)?;
         let paths = config.icon_paths();
-        ensure!(
-            zip.len() == paths.len() + 1,
-            "ZIP 內有未引用的檔案或缺少圖示"
-        );
+        ensure!(zip.len() == paths.len() + 1, tr("zip.extra"));
         let mut total = text.len() as u64;
         let mut icons = HashMap::new();
         let mut names = HashSet::new();
         for name in paths {
             icons::validate_path(name)?;
-            ensure!(names.insert(name.to_lowercase()), "圖示檔名重複");
+            ensure!(names.insert(name.to_lowercase()), tr("zip.duplicate"));
             let file = zip
                 .by_name(name)
-                .with_context(|| format!("ZIP 缺少 {name}"))?;
-            ensure!(file.is_file() && !file.is_symlink(), "圖示必須是一般檔案");
+                .with_context(|| msg!("zip.missing", name = name))?;
+            ensure!(file.is_file() && !file.is_symlink(), tr("zip.icon"));
             let bytes = bounded(file, MAX_PNG.min(MAX_TOTAL - total))?;
             total += bytes.len() as u64;
             icons.insert(name.to_owned(), Icon::decode(&bytes, true)?);
@@ -86,15 +87,15 @@ impl Backup {
             .filter(|p| current.profiles.iter().any(|old| old.id == p.id))
             .map(|p| p.name.as_str())
             .collect::<Vec<_>>();
-        format!(
-            "將以 {} 個 Profile 取代目前的 {} 個，含 {} 張圖片。\n相同 ID 的 Profile · {}\n保留原主檔為 .bak，圖片依內容另存，沿用本機目錄及登入啟動偏好。",
-            self.config.profiles.len(),
-            current.profiles.len(),
-            self.icons.len(),
-            if overlaps.is_empty() {
-                "無".into()
+        msg!(
+            "restore.summary",
+            new = self.config.profiles.len(),
+            old = current.profiles.len(),
+            images = crate::i18n::current().image_count(self.icons.len()),
+            names = if overlaps.is_empty() {
+                tr("common.none").to_owned()
             } else {
-                overlaps.join("、")
+                overlaps.join(", ")
             }
         )
     }
@@ -102,7 +103,7 @@ impl Backup {
     pub fn restore(mut self, store: &mut Store, current: &Config) -> Result<Config> {
         ensure!(
             super::read(&store.path)? == store.previous,
-            "本機設定已變更"
+            tr("zip.changed")
         );
         self.config.general.start_with_windows = current.general.start_with_windows;
         for image in self.icons.values() {
@@ -115,14 +116,14 @@ impl Backup {
 
 impl Store {
     pub fn export_zip(&self, config: &Config, path: &Path) -> Result<()> {
-        ensure!(!path.try_exists()?, "同名檔案已存在，請另選檔名");
+        ensure!(!path.try_exists()?, tr("zip.exists"));
         let text = toml::to_string_pretty(config)?;
         Config::parse(&text)?;
         let mut total = text.len() as u64;
-        ensure!(total <= MAX_CONFIG, "主檔過大");
+        ensure!(total <= MAX_CONFIG, tr("zip.large"));
         let paths = config.icon_paths();
-        ensure!(paths.len() <= MAX_ICONS, "圖片數量超過上限");
-        let mut temp = NamedTempFile::new_in(path.parent().context("無效的 ZIP 位置")?)?;
+        ensure!(paths.len() <= MAX_ICONS, tr("zip.images"));
+        let mut temp = NamedTempFile::new_in(path.parent().context(tr("zip.path"))?)?;
         let mut zip = ZipWriter::new(temp.as_file_mut());
         let options = SimpleFileOptions::default();
         zip.start_file(MAIN, options)?;
@@ -130,14 +131,14 @@ impl Store {
         for name in paths {
             let bytes = self
                 .icon_bytes(name)?
-                .with_context(|| format!("找不到 {name}，請先恢復預設或重新匯入"))?;
+                .with_context(|| msg!("zip.reset", name = name))?;
             total += bytes.len() as u64;
-            ensure!(total <= MAX_TOTAL, "備份過大");
+            ensure!(total <= MAX_TOTAL, tr("zip.total"));
             zip.start_file(name, options)?;
             zip.write_all(&bytes)?;
         }
         zip.finish()?.sync_all()?;
-        Backup::open(temp.path()).context("備份驗證失敗")?;
+        Backup::open(temp.path()).context(tr("zip.verify"))?;
         temp.persist_noclobber(path)?;
         Ok(())
     }

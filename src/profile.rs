@@ -1,3 +1,4 @@
+use crate::{i18n::tr, msg};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -39,7 +40,7 @@ impl Side {
     }
     pub fn label(&self, id: Option<&str>) -> String {
         match id {
-            None => "無預設裝置".into(),
+            None => tr("device.no_default").into(),
             Some(id) => self
                 .device(id)
                 .map_or_else(|| id.to_owned(), |d| d.name.clone()),
@@ -101,7 +102,7 @@ impl Target {
     }
     pub fn name(&self, side: &Side) -> String {
         match self {
-            Self::KeepCurrent => "維持原狀".into(),
+            Self::KeepCurrent => tr("profile.keep").into(),
             Self::Endpoint {
                 endpoint_id,
                 last_known_name,
@@ -158,7 +159,7 @@ impl Profile {
     pub fn duplicate(&self, id: String) -> Self {
         Self {
             id,
-            name: format!("{} 副本", self.name),
+            name: msg!("profile.duplicate", name = self.name),
             hotkey: None,
             ..self.clone()
         }

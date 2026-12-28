@@ -40,6 +40,7 @@ data_dir = 'D:\Settings\AudIoSwitch'
 schema_version = 1
 
 [general]
+language = "auto"
 start_with_windows = false
 start_minimized = true
 minimize_to_tray = true
@@ -98,6 +99,8 @@ icon = "icons/headphones.png"
 ```
 
 ### 開發版設定
+
+`general.language` 可填 `auto`、`en`、`zh-TW`、`ja`、`de`、`fr` 或 `es`。舊設定與舊 ZIP 缺少欄位時採用 `auto`，讀取時不會因補預設值而重寫檔案。未知字串會保留，介面暫用英文。切換資料目錄或還原 ZIP 會採用載入的語言，確認前會顯示生效語言。詳見[多語言指南](I18N.md)。
 
 未設定 `hotkeys.order` 時使用 `fixed`，依 `[[profiles]]` 陣列順序切換。確認選擇會更新 `general.selected_profile` 和 `general.recent`，不改動陣列。只有 `mru` 模式會用最近使用紀錄排列 Switcher。舊檔若已明列 `order = "mru"`，更新 EXE 後仍沿用，可在[快速切換](UI-UX.md#順序與邊界)改回固定順序。
 

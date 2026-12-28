@@ -1,4 +1,6 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+#[cfg(windows)]
+use audioswitch::{i18n, msg};
 
 #[cfg(windows)]
 mod diagnostics;
@@ -15,8 +17,9 @@ mod worker;
 
 #[cfg(windows)]
 fn main() {
+    i18n::activate("auto");
     if let Err(error) = run() {
-        platform::message(&format!("{error:#}"));
+        platform::message(&msg!("startup.error", error = format!("{error:#}")));
     }
 }
 
@@ -30,6 +33,7 @@ fn run() -> anyhow::Result<()> {
     let Some((store, config, recovered)) = system::load(exe.parent().unwrap())? else {
         return Ok(());
     };
+    i18n::activate(&config.general.language);
     let hidden =
         !recovered && config.general.start_minimized && std::env::args_os().any(|a| a == "--login");
     gpui_platform::application().run(move |cx: &mut App| {
@@ -52,7 +56,7 @@ fn run() -> anyhow::Result<()> {
         );
         cx.spawn(async move |cx| {
             if let Err(error) = opening.await {
-                platform::message(&format!("{error:#}"));
+                platform::message(&msg!("startup.error", error = format!("{error:#}")));
                 cx.update(|cx| cx.quit());
             }
         })
@@ -63,5 +67,5 @@ fn run() -> anyhow::Result<()> {
 
 #[cfg(not(windows))]
 fn main() {
-    eprintln!("AudIoSwitch 需要 Windows。");
+    eprintln!("{}", audioswitch::i18n::Locale::En.text("startup.windows"));
 }

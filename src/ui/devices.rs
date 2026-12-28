@@ -130,7 +130,7 @@ fn device_name(d: &Device, i: usize) -> String {
     } else if !d.description.is_empty() {
         d.description.clone()
     } else {
-        ["未命名的輸出裝置", "未命名的輸入裝置"][i].into()
+        [tr("device.no_output_name"), tr("device.no_input_name")][i].into()
     }
 }
 
@@ -197,7 +197,9 @@ impl Desktop {
                 match result {
                     Ok(Some(image)) => app.stage_profile_image(image),
                     Ok(None) => {}
-                    Err(error) => app.key_error = Some(format!("匯入圖片失敗 · {error:#}")),
+                    Err(error) => {
+                        app.key_error = Some(msg!("image.error", error = format!("{error:#}")))
+                    }
                 }
                 cx.notify();
             });
@@ -246,23 +248,23 @@ impl Desktop {
         }
         let custom = self.draft_image.is_some() || draft.icon.starts_with("icons/");
         let caption = if self.profile_import.is_some() {
-            "正在載入圖片…"
+            tr("image.loading")
         } else if custom && art.custom.is_none() {
-            "圖片無法顯示，請重新匯入"
+            tr("image.broken")
         } else if self.draft_image.is_some() {
-            "儲存後套用這張圖片"
+            tr("image.pending")
         } else {
             "PNG、JPEG、WebP、ICO"
         };
         let label = if custom {
-            "自訂圖片"
+            tr("image.custom")
         } else {
-            "內建圖示"
+            tr("image.builtin")
         };
         let action = if custom {
-            "更換圖片"
+            tr("image.replace")
         } else {
-            "匯入圖片"
+            tr("image.import")
         };
         let tint = if custom && art.custom.is_none() {
             WARN
@@ -272,7 +274,8 @@ impl Desktop {
         column()
             .child(
                 row()
-                    .child(text("情境圖示", MUTED).w(px(86.)))
+                    .flex_wrap()
+                    .child(text(tr("image.profile"), MUTED).w(px(86.)))
                     .child(
                         div()
                             .p_1()
@@ -293,9 +296,11 @@ impl Desktop {
                             .on_click(cx.listener(|app, _, _, cx| app.import_profile_image(cx))),
                     )
                     .when(custom, |r| {
-                        r.child(button("reset-profile-icon", "恢復預設", false).on_click(
-                            cx.listener(|app, _, _, cx| app.select_scenario("monitor", cx)),
-                        ))
+                        r.child(
+                            button("reset-profile-icon", tr("common.reset"), false).on_click(
+                                cx.listener(|app, _, _, cx| app.select_scenario("monitor", cx)),
+                            ),
+                        )
                     }),
             )
             .child(
@@ -330,23 +335,24 @@ impl Desktop {
         let mut panel = column().child(self.scenario_picker(draft, cx));
         for (i, t) in draft.targets().into_iter().enumerate() {
             let side = &self.snapshot[i];
-            panel =
-                panel.child(
-                    row()
-                        .child(text(["輸出", "輸入"][i], MUTED).w(px(86.)))
-                        .child(self.device_image(i, t.id()))
-                        .child(
-                            data_text(target_text(t, side), INK)
-                                .min_w_0()
-                                .flex_1()
-                                .truncate(),
-                        )
-                        .child(button(format!("device-{i}"), "選擇裝置", false).on_click(
+            panel = panel.child(
+                row()
+                    .child(text([tr("device.output"), tr("device.input")][i], MUTED).w(px(86.)))
+                    .child(self.device_image(i, t.id()))
+                    .child(
+                        data_text(target_text(t, side), INK)
+                            .min_w_0()
+                            .flex_1()
+                            .truncate(),
+                    )
+                    .child(
+                        button(format!("device-{i}"), tr("device.choose"), false).on_click(
                             cx.listener(move |app, _, window, cx| {
                                 app.open_picker(i, window, cx);
                             }),
-                        )),
-                );
+                        ),
+                    ),
+            );
         }
         panel
     }
@@ -371,7 +377,7 @@ impl Desktop {
     ) -> gpui_base::Dialog {
         let side = &self.snapshot[i];
         let selected = draft.targets()[i].id();
-        let title = ["選擇輸出裝置", "選擇輸入裝置"][i];
+        let title = [tr("device.choose_output"), tr("device.choose_input")][i];
         let query = self.search.read(cx).value();
         let devices = picker_devices(side, if self.picker_details { &query } else { "" });
         let viewport = window.viewport_size();
@@ -391,7 +397,7 @@ impl Desktop {
                     .child(text(title, INK).text_xl().font_weight(FontWeight::SEMIBOLD))
                     .child(div().flex_1())
                     .child(
-                        button("picker-cancel", "取消", false)
+                        button("picker-cancel", tr("common.cancel"), false)
                             .on_click(cx.listener(|app, _, _, cx| app.close_picker(cx))),
                     ),
             );
@@ -409,14 +415,11 @@ impl Desktop {
             .overflow_y_scroll();
         if devices.is_empty() {
             let message = if self.picker_details && !query.trim().is_empty() {
-                "沒有符合的裝置，請換個關鍵字。"
+                tr("device.no_match")
             } else if !self.confirmed {
-                "尚未取得裝置清單，請重新讀取。"
+                tr("device.reload")
             } else {
-                [
-                    "找不到輸出裝置，請檢查喇叭或耳機是否已連接。",
-                    "找不到輸入裝置，請檢查麥克風是否已連接。",
-                ][i]
+                [tr("device.no_output"), tr("device.no_input")][i]
             };
             list = list.child(text(message, MUTED).py_4());
         }
@@ -424,7 +427,7 @@ impl Desktop {
         for d in devices {
             if !unavailable && d.state != Availability::Active {
                 unavailable = true;
-                list = list.child(text("目前無法使用", MUTED).text_sm().mt_2());
+                list = list.child(text(tr("device.unavailable"), MUTED).text_sm().mt_2());
             }
             list = list.child(self.picker_choice(i, d, selected == Some(d.id.as_str()), cx));
             if self.picker_details {
@@ -439,7 +442,7 @@ impl Desktop {
             && side.device(id).is_none()
         {
             list = list
-                .child(text("原裝置已離線", MUTED).text_sm())
+                .child(text(tr("device.original"), MUTED).text_sm())
                 .child(self.id_row(id, format!("missing-{i}"), cx).flex_none());
         }
         card = card.child(list).child(
@@ -452,9 +455,9 @@ impl Desktop {
                     button(
                         "keep",
                         if selected.is_none() {
-                            "✓ 維持原狀"
+                            tr("profile.keep_selected")
                         } else {
-                            "維持原狀"
+                            tr("profile.keep")
                         },
                         selected.is_none(),
                     )
@@ -462,7 +465,7 @@ impl Desktop {
                 )
                 .child(div().flex_1())
                 .child(
-                    button("picker-refresh", "重新讀取", false).on_click(cx.listener(
+                    button("picker-refresh", tr("common.refresh"), false).on_click(cx.listener(
                         |app, _, _, _| {
                             let _ = app.worker.tx.send(Command::Refresh);
                         },
@@ -472,9 +475,9 @@ impl Desktop {
                     button(
                         "picker-details",
                         if self.picker_details {
-                            "收合進階選項"
+                            tr("device.less")
                         } else {
-                            "進階選項"
+                            tr("device.more")
                         },
                         false,
                     )
@@ -520,11 +523,11 @@ impl Desktop {
     ) -> Stateful<Div> {
         let side = &self.snapshot[i];
         let status = match d.state {
-            Availability::Active if side.console.as_ref() == Some(&d.id) => "Windows 預設",
+            Availability::Active if side.console.as_ref() == Some(&d.id) => tr("device.default"),
             Availability::Active => "",
-            Availability::Disabled => "已停用",
-            Availability::Unplugged => "未插入",
-            Availability::Missing => "離線",
+            Availability::Disabled => tr("status.disabled"),
+            Availability::Unplugged => tr("status.unplugged"),
+            Availability::Missing => tr("status.offline"),
         };
         let id = d.id.clone();
         let mut info = column()
@@ -537,7 +540,8 @@ impl Desktop {
             .iter()
             .any(|other| other.name == d.name)
         {
-            info = info.child(text(["音訊輸出", "音訊輸入"][i], TEAL).text_sm());
+            info = info
+                .child(text([tr("device.playback"), tr("device.recording")][i], TEAL).text_sm());
         }
         if !d.description.is_empty()
             && d.description != d.name
@@ -570,7 +574,7 @@ impl Desktop {
             choice = choice.child(text(status, MUTED).text_sm().flex_none());
         }
         if chosen {
-            choice = choice.child(text("✓ 已選取", TEAL).text_sm().flex_none());
+            choice = choice.child(text(tr("device.selected"), TEAL).text_sm().flex_none());
         }
         choice
     }
@@ -631,7 +635,11 @@ impl Desktop {
             .child(
                 button(
                     format!("view-{key}"),
-                    if expanded { "收合" } else { "完整 ID" },
+                    if expanded {
+                        tr("device.collapse")
+                    } else {
+                        tr("device.id")
+                    },
                     false,
                 )
                 .on_click(cx.listener(move |app, _, _, cx| {
@@ -640,9 +648,9 @@ impl Desktop {
                 })),
             )
             .child(
-                button(format!("copy-{key}"), "複製 ID", false).on_click(move |_, _, cx| {
-                    cx.write_to_clipboard(ClipboardItem::new_string(copy.clone()))
-                }),
+                button(format!("copy-{key}"), tr("device.copy"), false).on_click(
+                    move |_, _, cx| cx.write_to_clipboard(ClipboardItem::new_string(copy.clone())),
+                ),
             )
     }
 }

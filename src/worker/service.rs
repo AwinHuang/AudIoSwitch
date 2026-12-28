@@ -1,4 +1,5 @@
 use super::{Command, mpsc};
+use audioswitch::msg;
 use windows::{
     Win32::System::Services::*,
     core::{Owned, w},
@@ -34,7 +35,7 @@ impl Monitor {
                 Some(std::ptr::from_ref(&*sender).cast()),
                 &mut registration,
             );
-            anyhow::ensure!(code == 0, "Audio Service 監聽失敗 · {code}");
+            anyhow::ensure!(code == 0, msg!("audio.monitor", error = code));
             Ok(Self {
                 registration,
                 _service: service,

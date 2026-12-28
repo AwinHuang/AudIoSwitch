@@ -32,6 +32,17 @@
 
 每個代碼可獨立重測。先跑純邏輯與暫存目錄案例，再跑 Windows 互動。將「實作完成」、「自動測試通過」、「實機通過」分開記錄。未執行要寫原因。每輪結果依[記錄與還原](#記錄與還原)保存。
 
+### 多語言驗證
+
+預設測試包含語言解析、原始 TOML 資源契約、舊版設定與 ZIP、README 路徑及介面用詞。另在互動式 Windows 桌面逐一執行下列案例，保持測試視窗焦點。
+
+```powershell
+cargo test --release --locked --bin AudIoSwitch gpui_language_switch -- --ignored --test-threads=1
+cargo test --release --locked --bin AudIoSwitch gpui_first_switch_in_six_languages -- --ignored --test-threads=1
+```
+
+第一項在 640×480 使用雙向維持原狀，檢查語言草稿、儲存失敗、切換、搜尋值與 Switcher 卡片。第二項在 960×760 使用模擬裝置，將套用請求導到測試 channel，逐語檢查建立、複製、選取裝置、預覽取消和來回套用。兩項皆使用暫存目錄。另見[翻譯維護](I18N.md)及[驗收限制](VALIDATION.md)。
+
 ### 執行順序
 
 ```text

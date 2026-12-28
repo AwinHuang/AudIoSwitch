@@ -1,4 +1,5 @@
 use anyhow::{Context, Result, bail, ensure};
+use audioswitch::i18n::tr;
 use std::{
     sync::mpsc,
     thread,
@@ -112,10 +113,13 @@ fn parse(shortcut: &str) -> Result<(HOT_KEY_MODIFIERS, u32, Vec<VIRTUAL_KEY>)> {
 
 fn parse_combo(shortcut: &str, direct: bool) -> Result<(HOT_KEY_MODIFIERS, u32, Vec<VIRTUAL_KEY>)> {
     let mut parts = shortcut.split('+').map(str::trim);
-    let key = parts.next_back().context("缺少按鍵")?.to_ascii_uppercase();
+    let key = parts
+        .next_back()
+        .context(tr("shortcut.missing"))?
+        .to_ascii_uppercase();
     ensure!(
         key.len() == 1 && key.as_bytes()[0].is_ascii_alphanumeric(),
-        "切換鍵須為 A–Z 或 0–9"
+        tr("shortcut.key")
     );
     let mut mods = MOD_NOREPEAT;
     let mut keys = vec![];
@@ -124,15 +128,15 @@ fn parse_combo(shortcut: &str, direct: bool) -> Result<(HOT_KEY_MODIFIERS, u32, 
             "alt" => (MOD_ALT, VK_MENU),
             "ctrl" => (MOD_CONTROL, VK_CONTROL),
             "shift" if direct => (MOD_SHIFT, VK_SHIFT),
-            _ => bail!("修飾鍵支援 Ctrl、Alt，Shift 保留給反向切換"),
+            _ => bail!(tr("shortcut.modifiers")),
         };
-        ensure!(!keys.contains(&vk), "修飾鍵重複");
+        ensure!(!keys.contains(&vk), tr("shortcut.duplicate"));
         mods |= flag;
         keys.push(vk);
     }
     ensure!(
         keys.contains(&VK_CONTROL) || keys.contains(&VK_MENU),
-        "請搭配 Ctrl 或 Alt"
+        tr("shortcut.require")
     );
     Ok((mods, key.as_bytes()[0] as u32, keys))
 }

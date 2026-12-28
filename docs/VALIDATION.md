@@ -4,6 +4,29 @@
 
 2026-12-24 在 Windows 11 build 26300、x86_64 MSVC 上驗證本機建置結果。套件版號沿用 0.1.1，以下用 EXE 的 SHA-256 前綴區分各次 build。v1.0 仍在實機驗收，v1.1 已完成部分功能測試。逐項進度以 [TODO](../TODO.md) 為準，早期結果見 [Prototype](PROTOTYPE.md)。
 
+## 多語言驗證
+
+2026-12-28 在 Windows 11 build 26300、x86_64-pc-windows-msvc、Rust 1.100.1 測試。系統 UI 為繁體中文。操作指令見[測試指南](TESTING.md#多語言驗證)，語言與實作邊界見[多語言指南](I18N.md)。
+
+| 範圍 | 本機結果 |
+| --- | --- |
+| 基準 | 修改前預設測試 48 項通過、15 項略過。未更動既有測試斷言 |
+| 自動測試 | cargo fmt --check、cargo clippy --locked --all-targets -- -D warnings 通過。Debug 與 Release 各 56 項通過、17 項略過。Release workflow 沿用 cargo test --release --locked，尚未在 GitHub Actions 執行 |
+| 資源 | 英文 302 個 key。日文與繁中各少一個不適用的單數分支。六語 TOML 直接解析、參數、0 / 1 / 2 複數、語言比對、缺 key、平行格式化與 Toast XML 文字跳脫通過 |
+| 設定 | 暫存資料測試舊版 TOML、未知語言與欄位、儲存重讀、資料目錄切換及新舊 ZIP 還原。核對選擇、排序、名稱、ID、快捷鍵與檔案內容 |
+| 640×480 GPUI | gpui_language_switch 逐一儲存六語再切回自動。取消、無效快捷鍵與無法寫入的路徑均保留原語言。確認搜尋值、選擇、MRU、Switcher 狀態與維持原狀文字。切換語言期間 generation 維持 0。另測 activate_config 載入德文 |
+| 960×760 GPUI | gpui_first_switch_in_six_languages 逐語建立工作、複製會議、選擇裝置、儲存、預覽取消、套用會議與切回工作。以測試 channel 接收並驗證每個語言各兩次 Apply 的 Endpoint ID，模擬回讀，未送至 Windows。英日法用淺色，其餘用深色 |
+| 既有 GPUI 案例 | gpui_device_picker 通過。gpui_card_preview 前兩次分別在 overlay_test.rs 第 88、120 行取得空的 popup，第三次單獨重跑通過。此案例失焦會取消預覽，實際觸發原因未確認，仍有不穩定風險 |
+| 文件 | 六份 README 的導覽、相對路徑、章節、授權、圖片與主要操作名稱通過本機檢查。共用繁中模擬裝置截圖，各語附圖說。最新下載頁當時指向 v0.1.1，尚未包含本機變更 |
+| 打包 | Release EXE 的 SHA-256 前綴為 `64f0a43db4bb`，本機 Portable ZIP 為 `4a594db7a244`。解壓縮後只有 EXE 與兩份授權，EXE 雜湊與建置結果一致，逐一比對六份 TOML 的完整位元組皆已嵌入。另將 Release 測試執行檔單獨複製至空目錄，兩項多語言 GPUI 案例各自重跑通過 |
+
+### 尚待驗收
+
+- 桌面測試透過 GPUI 內部事件執行。未逐語人工點擊、逐項比對字形和裁切，未涵蓋兩種尺寸、明暗主題及 100%、125%、150%、200% DPI 的所有組合。
+- 未逐語驗證實際 Tray、Windows 通知中心、原生復原與檔案對話框、系統語言切換、快捷鍵衝突和實體音訊。底層錯誤與已送出的通知可能保留產生當時的語言。
+- 測試期間既有 AudIoSwitch 仍在執行。保留該程序，未執行需獨占常駐執行個體的 Portable 啟動、搬移、升級及重啟測試。未在斷網環境啟動正式 EXE。
+- 六語尚未經母語人士校閱，GitHub 頁面排版與跨語言連結仍待線上人工核對。
+
 ## 操作驗證
 
 | 變更 | 已驗證 | 尚待驗證 |

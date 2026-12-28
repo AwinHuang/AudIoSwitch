@@ -89,8 +89,8 @@ impl Desktop {
         let profiles: HashMap<_, _> = self.config.profiles.iter().map(|p| (&p.id, p)).collect();
         let state = if self.confirmed && !self.busy {
             match status(self.config.selected(), &self.snapshot) {
-                Status::OutOfSync => ("有差異", WARN),
-                Status::Unavailable => ("不可用", RED),
+                Status::OutOfSync => (tr("overlay.diff"), WARN),
+                Status::Unavailable => (tr("overlay.missing"), RED),
                 _ => self.state(),
             }
         } else {
@@ -112,7 +112,7 @@ impl Desktop {
                         let unavailable = self.confirmed
                             && matches!(side.compare(target), Decision::Unavailable(_));
                         let label = if !self.confirmed && target.id().is_some() {
-                            "尚未確認".to_owned()
+                            tr("status.pending").to_owned()
                         } else {
                             target_text(target, side)
                         };
@@ -236,7 +236,7 @@ impl Desktop {
             }
             Err(e) => {
                 let _ = this.update(cx, |app, cx| {
-                    app.key_error = Some(format!("無法顯示 Switcher · {e}"));
+                    app.key_error = Some(msg!("overlay.error", error = e));
                     cx.notify();
                 });
             }
@@ -540,3 +540,7 @@ mod tests {
 #[cfg(test)]
 #[path = "overlay_test.rs"]
 mod native;
+
+#[cfg(test)]
+#[path = "language_test.rs"]
+mod language_test;

@@ -1,4 +1,5 @@
 use super::Config;
+use crate::i18n::tr;
 use crate::profile::{Availability, DIRECTIONS, Device, Direction, Snapshot, Target};
 use anyhow::{Context, Result, ensure};
 
@@ -78,27 +79,27 @@ impl Config {
     ) -> Result<()> {
         ensure!(
             self.missing_devices(snapshot).contains(item),
-            "裝置或 Profile 已變更，請重新確認"
+            tr("remap.changed")
         );
         let new = item
             .candidates(snapshot)
             .into_iter()
             .find(|d| d.id == replacement)
-            .context("目標裝置不可用或方向不符")?;
+            .context(tr("remap.direction"))?;
         let i = item.direction as usize;
         ensure!(
             !self
                 .profiles
                 .iter()
                 .any(|p| p.targets()[1 - i].id() == Some(&item.id)),
-            "不同方向共用相同 ID，請先編輯 Profile"
+            tr("remap.shared")
         );
         if let Some(old) = self.devices.iter().position(|d| d.endpoint_id == item.id) {
             if let Some(existing) = self.devices.iter().find(|d| d.endpoint_id == new.id) {
                 ensure!(
                     self.devices[old].icon == existing.icon
                         && self.devices[old].extra == existing.extra,
-                    "新舊裝置圖片或設定不同，請先將其中一方恢復預設"
+                    tr("remap.conflict")
                 );
                 self.devices.remove(old);
             } else {

@@ -1,6 +1,7 @@
 use crate::tray::Action;
 use anyhow::{Context, Result, ensure};
 use audioswitch::config::{Config, Store};
+use audioswitch::{i18n::tr, msg};
 use std::path::{Path, PathBuf};
 use windows::{
     Data::Xml::Dom::XmlDocument,
@@ -20,13 +21,13 @@ const APP: &str = "AudIoSwitch";
 pub fn exe_dir() -> Result<PathBuf> {
     Ok(std::env::current_exe()?
         .parent()
-        .context("無法取得程式目錄")?
+        .context(tr("startup.folder"))?
         .to_owned())
 }
 fn launch_command(path: &Path) -> Result<String> {
     Ok(format!(
         "\"{}\" --login",
-        path.to_str().context("執行檔路徑無效")?
+        path.to_str().context(tr("startup.path"))?
     ))
 }
 pub fn startup_matches(enabled: bool) -> Result<bool> {
@@ -52,14 +53,14 @@ pub fn register(enabled: bool) -> Result<()> {
     } else if !startup_matches(false)? {
         key.remove_value(APP)?;
     }
-    ensure!(startup_matches(enabled)?, "無法確認 Windows 登入啟動項目");
+    ensure!(startup_matches(enabled)?, tr("startup.verify"));
     Ok(())
 }
 pub fn version() -> String {
     let build = LOCAL_MACHINE
         .open(r"SOFTWARE\Microsoft\Windows NT\CurrentVersion")
         .and_then(|key| key.get_string("CurrentBuildNumber"))
-        .unwrap_or_else(|_| "未知".into());
+        .unwrap_or_else(|_| tr("startup.unknown").into());
     format!(
         "AudIoSwitch {}   ·   Windows build {build}",
         env!("CARGO_PKG_VERSION")
@@ -91,7 +92,7 @@ fn pick_directory() -> Result<Option<PathBuf>> {
                     | FOS_PATHMUSTEXIST
                     | FOS_PICKFOLDERS,
             )?;
-            dialog.SetTitle(&HSTRING::from("選擇資料目錄"))?;
+            dialog.SetTitle(&HSTRING::from(tr("storage.folder")))?;
             if let Err(e) = dialog.Show(None) {
                 if e.code() == ERROR_CANCELLED.to_hresult() {
                     return Ok(None);
@@ -107,7 +108,7 @@ fn pick_directory() -> Result<Option<PathBuf>> {
         result
     })
     .join()
-    .map_err(|_| anyhow::anyhow!("無法開啟檔案選擇器"))?
+    .map_err(|_| anyhow::anyhow!(tr("startup.picker")))?
 }
 
 pub fn load(dir: &Path) -> Result<Option<(Store, Config, bool)>> {
@@ -117,9 +118,10 @@ pub fn load(dir: &Path) -> Result<Option<(Store, Config, bool)>> {
             Ok((store, config)) => return Ok(Some((store, config, recovered))),
             Err(err) => {
                 let path = Store::resolve(dir).unwrap_or_else(|_| dir.join("location.toml"));
-                let prompt = format!(
-                    "無法載入 {}\n{err:#}\n\n是：重試\n否：選擇復原方式\n取消：結束",
-                    path.display()
+                let prompt = msg!(
+                    "startup.load",
+                    path = path.display(),
+                    error = format!("{err:#}")
                 );
                 match ask(&prompt) {
                     IDYES => continue,
@@ -130,8 +132,7 @@ pub fn load(dir: &Path) -> Result<Option<(Store, Config, bool)>> {
                     if path.ends_with("AudIoSwitch.toml")
                         && path.with_extension("toml.bak").try_exists()?
                     {
-                        match ask("是否保留原件並從 .bak 復原？\n否：改用其他設定\n取消：返回")
-                        {
+                        match ask(tr("startup.recover")) {
                             IDYES => {
                                 Store::restore(&path)?;
                                 return Ok(true);
@@ -140,29 +141,36 @@ pub fn load(dir: &Path) -> Result<Option<(Store, Config, bool)>> {
                             _ => return Ok(false),
                         }
                     }
-                    let file =
-                        match ask("是：選擇其他資料目錄\n否：使用 EXE 旁的既有設定\n取消：返回")
-                        {
-                            IDYES => {
-                                let Some(folder) = pick_directory()? else {
-                                    return Ok(false);
-                                };
-                                folder.join("AudIoSwitch.toml")
-                            }
-                            IDNO => dir.join("AudIoSwitch.toml"),
-                            _ => return Ok(false),
-                        };
+                    let file = match ask(tr("startup.choose")) {
+                        IDYES => {
+                            let Some(folder) = pick_directory()? else {
+                                return Ok(false);
+                            };
+                            folder.join("AudIoSwitch.toml")
+                        }
+                        IDNO => dir.join("AudIoSwitch.toml"),
+                        _ => return Ok(false),
+                    };
                     let (store, _) = Store::existing(file)?;
                     store.point_to(dir)?;
                     Ok(true)
                 })();
                 match result {
                     Ok(ok) => recovered |= ok,
-                    Err(e) => crate::platform::message(&format!("復原失敗 · {e:#}")),
+                    Err(e) => {
+                        crate::platform::message(&msg!("startup.failed", error = format!("{e:#}")))
+                    }
                 }
             }
         }
     }
+}
+
+fn escape_xml(value: &str) -> String {
+    value
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
 }
 
 pub fn toast(offline: bool, tx: async_channel::Sender<Action>) -> Result<ToastNotification> {
@@ -172,12 +180,14 @@ pub fn toast(offline: bool, tx: async_channel::Sender<Action>) -> Result<ToastNo
         key.set_string("DisplayName", APP)?;
     }
     let body = if offline {
-        "指定裝置無法使用"
+        tr("toast.offline")
     } else {
-        "Windows 預設裝置與所選 Profile 不同"
+        tr("toast.diff")
     };
     let doc = XmlDocument::new()?;
-    doc.LoadXml(&HSTRING::from(format!(r#"<toast><visual><binding template="ToastGeneric"><text>{body}</text><text>開啟 AudIoSwitch 檢查目前裝置</text></binding></visual><audio silent="true"/></toast>"#)))?;
+    let body = escape_xml(body);
+    let hint = escape_xml(tr("toast.open"));
+    doc.LoadXml(&HSTRING::from(format!(r#"<toast><visual><binding template="ToastGeneric"><text>{body}</text><text>{hint}</text></binding></visual><audio silent="true"/></toast>"#)))?;
     let toast = ToastNotification::CreateToastNotification(&doc)?;
     toast.SetTag(&HSTRING::from("difference"))?;
     toast.Activated(&TypedEventHandler::new(move |_, _| {
@@ -198,4 +208,9 @@ fn windows_login_quotes_executable_and_distinguishes_old_location() {
         command,
         launch_command(Path::new(r"D:\AudIoSwitch.exe")).unwrap()
     );
+}
+
+#[test]
+fn toast_text_is_xml_data() {
+    assert_eq!(escape_xml("A&B <x>"), "A&amp;B &lt;x&gt;");
 }

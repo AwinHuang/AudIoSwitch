@@ -1,4 +1,5 @@
 //! MMDevice objects live on the worker thread, including their final Release.
+use crate::i18n::tr;
 use crate::profile::*;
 use anyhow::{Context, Result, ensure};
 use std::sync::{
@@ -164,8 +165,8 @@ impl Audio {
     }
     pub fn snapshot(&self) -> Result<Snapshot> {
         Ok([
-            self.side(eRender).context("Output")?,
-            self.side(eCapture).context("Input")?,
+            self.side(eRender).context(tr("device.output"))?,
+            self.side(eCapture).context(tr("device.input"))?,
         ])
     }
 
@@ -207,10 +208,10 @@ fn apply_changes(
             errors[i] = Some(format!("{error:#}"));
         }
     }
-    let after = read_back().context("套用後無法確認目前裝置")?;
+    let after = read_back().context(tr("audio.verify"))?;
     for i in 0..2 {
         if after[i].communications != before[i].communications {
-            errors[i] = Some("通訊預設裝置已變更，請檢查 Windows 設定".into());
+            errors[i] = Some(tr("audio.communication").into());
         }
     }
     Ok(Report {
@@ -234,7 +235,7 @@ pub struct PolicyVtable {
     set_default: unsafe extern "system" fn(*mut std::ffi::c_void, PCWSTR, ERole) -> HRESULT,
 }
 fn set_default(id: &str) -> Result<()> {
-    ensure!(!id.is_empty() && !id.contains('\0'), "無效的 Endpoint ID");
+    ensure!(!id.is_empty() && !id.contains('\0'), tr("audio.endpoint"));
     let text = HSTRING::from(id);
     const CLIENT: GUID = GUID::from_u128(0x870af99c_171d_4f9e_af0d_e63df40c2bc9);
     // Keep the role fixed. Both general roles must still match on readback.

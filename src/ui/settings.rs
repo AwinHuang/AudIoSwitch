@@ -9,8 +9,8 @@ pub(super) enum Shortcut {
 
 fn name(value: &str) -> Result<String> {
     let value = value.trim();
-    ensure!(!value.is_empty(), "請輸入 Profile 名稱");
-    ensure!(!value.chars().any(char::is_control), "名稱不能含有控制字元");
+    ensure!(!value.is_empty(), tr("profile.required"));
+    ensure!(!value.chars().any(char::is_control), tr("profile.controls"));
     Ok(value.into())
 }
 
@@ -23,7 +23,7 @@ fn check_assignment(config: &Config, owner: Option<&str>, combo: &str) -> Result
     {
         ensure!(
             combo.replace("Shift+", "") != global,
-            "{combo} 已用於快速切換"
+            msg!("shortcut.reserved", combo = combo)
         );
     }
     for p in &config.profiles {
@@ -33,7 +33,10 @@ fn check_assignment(config: &Config, owner: Option<&str>, combo: &str) -> Result
         {
             let conflict =
                 direct == combo || (owner.is_none() && direct.replace("Shift+", "") == combo);
-            ensure!(!conflict, "{direct} 已由「{}」使用", p.name);
+            ensure!(
+                !conflict,
+                msg!("shortcut.owner", combo = direct, name = p.name)
+            );
         }
     }
     Ok(())
@@ -81,7 +84,7 @@ impl Desktop {
             Action::Hotkey(id) => {
                 if let Some((profile, _)) = self.direct_keys.iter().find(|(_, key)| key.id == id) {
                     if self.recording.is_some() {
-                        self.key_error = Some("這組按鍵已有 Profile 使用，請換一組。".into());
+                        self.key_error = Some(tr("shortcut.bound").into());
                     } else {
                         self.select(&profile.clone());
                     }
@@ -113,19 +116,18 @@ impl Desktop {
     }
 
     fn reserve_direct(&self, combo: &str) -> Result<DirectKey> {
-        let hwnd = self.tray.as_ref().context("無法取得快捷鍵視窗")?.hwnd;
+        let hwnd = self.tray.as_ref().context(tr("shortcut.window"))?.hwnd;
         let id = (0x2000..0xc000)
             .find(|&id| self.direct_keys.values().all(|reg| reg.id != id))
-            .context("快捷鍵數量已達上限")?;
-        DirectKey::register(hwnd, id, combo)
-            .with_context(|| format!("{combo} 註冊失敗，請檢查是否已被使用"))
+            .context(tr("shortcut.limit"))?;
+        DirectKey::register(hwnd, id, combo).with_context(|| msg!("shortcut.failed", combo = combo))
     }
     pub(super) fn register_shortcuts(&mut self) {
         let mut errors = vec![];
         if let Some(combo) = &self.config.hotkeys.switch_profile {
             match Hotkey::register(combo, self.key_tx.clone()) {
                 Ok(reg) => self.hotkey = Some(reg),
-                Err(e) => errors.push(format!("{combo} 未啟用 · {e}")),
+                Err(e) => errors.push(msg!("shortcut.error", combo = combo, error = e)),
             }
         }
         for p in &self.config.profiles {
@@ -146,6 +148,7 @@ impl Desktop {
     pub(super) fn unsaved_preferences(&self, cx: &gpui::App) -> bool {
         let general = &self.config.general;
         self.close_to_tray != general.minimize_to_tray
+            || self.prefs.general.language != general.language
             || self.prefs.general.start_with_windows != general.start_with_windows
             || self.prefs.general.start_minimized != general.start_minimized
             || self.prefs.general.debug_logging != general.debug_logging
@@ -200,7 +203,10 @@ impl Desktop {
         cx.notify();
     }
     pub(super) fn commit(&mut self, config: Config) -> Result<()> {
-        self.store.save(&config).context("尚未儲存")?;
+        self.store.save(&config).context(tr("config.unsaved"))?;
+        if config.general.language != self.config.general.language {
+            i18n::activate(&config.general.language);
+        }
         self.config = config;
         self.save_error = None;
         self.update_tray();
@@ -215,19 +221,25 @@ impl Desktop {
             .as_deref()
             .and_then(|s| platform::normalize(s, false).ok())
             .flatten();
-        let replace = combo != old || self.hotkey.is_none();
+        let changing_language = self.prefs.general.language != self.config.general.language;
+        let replace = combo != old || (!changing_language && self.hotkey.is_none());
         // Reserve both directions before releasing the working binding.
         let registration = if replace && let Some(key) = &combo {
             check_assignment(&self.config, None, key)?;
             Some(
                 Hotkey::register(key, self.key_tx.clone())
-                    .with_context(|| format!("{key} 或其反向組合無法註冊，請改用其他快捷鍵"))?,
+                    .with_context(|| msg!("shortcut.reverse", key = key))?,
             )
         } else {
             None
         };
         let mut next = self.config.clone();
-        next.hotkeys.switch_profile = combo;
+        if !changing_language || combo != old {
+            next.hotkeys.switch_profile = combo;
+        }
+        next.general
+            .language
+            .clone_from(&self.prefs.general.language);
         next.general.minimize_to_tray = self.close_to_tray;
         next.appearance = self.prefs.appearance.clone();
         next.notifications = self.prefs.notifications.clone();
@@ -237,13 +249,19 @@ impl Desktop {
         let change = login != self.config.general.start_with_windows;
         next.general.start_with_windows = login;
         self.commit(next)?;
+        if changing_language {
+            self.check_startup();
+            self.notice = None;
+            self.refresh_preview_images(cx);
+            cx.notify();
+        }
         theme::sync(&self.config.appearance, cx);
         if !self.config.general.debug_logging {
             self.diagnostics_error = None;
         }
         if change {
             if let Err(e) = system::register(login) {
-                self.startup_warning = Some(format!("登入啟動尚未同步 · {e}"));
+                self.startup_warning = Some(msg!("startup.sync", error = e));
             } else {
                 self.check_startup();
             }
@@ -257,8 +275,8 @@ impl Desktop {
         Ok(())
     }
     pub(super) fn save_profile(&mut self, cx: &mut Context<Self>) -> Result<()> {
-        ensure!(self.profile_import.is_none(), "圖片處理中，請稍後再儲存");
-        let mut p = self.editor.clone().context("沒有編輯中的 Profile")?;
+        ensure!(self.profile_import.is_none(), tr("image.busy"));
+        let mut p = self.editor.clone().context(tr("profile.no_editor"))?;
         p.name = name(&self.name_input.read(cx).value())?;
         p.hotkey = platform::normalize(&self.direct_input.read(cx).value(), true)?;
         let current = self
@@ -362,90 +380,116 @@ impl Desktop {
 
     fn shortcut_row(&self, which: Shortcut, cx: &mut Context<Self>) -> Div {
         let (label, input) = match which {
-            Shortcut::Global => ("快速切換", &self.global_input),
-            Shortcut::Profile => ("專屬快捷鍵", &self.direct_input),
+            Shortcut::Global => (tr("shortcut.global"), &self.global_input),
+            Shortcut::Profile => (tr("shortcut.direct"), &self.direct_input),
         };
         let active = self.recording == Some(which);
         row()
-            .child(text(label, MUTED).text_sm().w(px(86.)))
+            .child(text(label, MUTED).text_sm().w(px(112.)))
             .child(if active {
                 div()
                     .flex_1()
                     .text_sm()
                     .text_color(color(TEAL))
-                    .child(inline_data("請按下組合鍵，", "Esc", " 取消"))
+                    .child(inline_data(
+                        tr("shortcut.press"),
+                        "Esc",
+                        tr("shortcut.cancel"),
+                    ))
             } else {
                 field(input).font_family(DATA_FONT)
             })
             .child(
-                button("record", if active { "取消錄製" } else { "錄製" }, false).on_click(
-                    cx.listener(move |app, _, window, cx| {
-                        app.recording = (!active).then_some(which);
-                        app.key_error = None;
-                        app.record_focus.focus(window, cx);
-                        cx.notify();
-                    }),
-                ),
-            )
-            .child(button("clear-key", "清除", false).on_click(cx.listener(
-                move |app, _, window, cx| {
-                    app.recording = None;
-                    let input = if which == Shortcut::Global {
-                        &app.global_input
+                button(
+                    "record",
+                    if active {
+                        tr("shortcut.stop")
                     } else {
-                        &app.direct_input
-                    };
-                    input.update(cx, |s, cx| s.set_value("", window, cx));
+                        tr("shortcut.record")
+                    },
+                    false,
+                )
+                .on_click(cx.listener(move |app, _, window, cx| {
+                    app.recording = (!active).then_some(which);
                     app.key_error = None;
+                    app.record_focus.focus(window, cx);
                     cx.notify();
-                },
-            )))
+                })),
+            )
+            .child(
+                button("clear-key", tr("shortcut.clear"), false).on_click(cx.listener(
+                    move |app, _, window, cx| {
+                        app.recording = None;
+                        let input = if which == Shortcut::Global {
+                            &app.global_input
+                        } else {
+                            &app.direct_input
+                        };
+                        input.update(cx, |s, cx| s.set_value("", window, cx));
+                        app.key_error = None;
+                        cx.notify();
+                    },
+                )),
+            )
     }
 
     pub(super) fn profile_fields(&self, cx: &mut Context<Self>) -> Div {
         column()
             .child(
                 row()
-                    .child(text("名稱", MUTED).text_sm().w(px(86.)))
+                    .child(text(tr("profile.name"), MUTED).text_sm().w(px(112.)))
                     .child(field(&self.name_input)),
             )
             .child(self.shortcut_row(Shortcut::Profile, cx))
-            .child(
-                text(
-                    "按「選擇裝置」從清單挑選喇叭或麥克風。儲存後，按「套用」才會切換。",
-                    MUTED,
-                )
-                .text_sm(),
-            )
+            .child(text(tr("profile.help"), MUTED).text_sm())
+    }
+
+    fn language_options(&self, cx: &mut Context<Self>) -> Div {
+        let mut choices = row().flex_wrap();
+        let options = std::iter::once(("auto", tr("common.auto")))
+            .chain(i18n::LANGUAGES.map(|l| (l.tag(), l.name())));
+        for (tag, label) in options {
+            let selected = self.prefs.general.language.eq_ignore_ascii_case(tag);
+            choices = choices.child(button(format!("language-{tag}"), label, selected).on_click(
+                cx.listener(move |app, _, _, cx| {
+                    app.prefs.general.language = tag.into();
+                    cx.notify();
+                }),
+            ));
+        }
+        column()
+            .child(text(tr("settings.general"), INK).font_weight(FontWeight::SEMIBOLD))
+            .child(text(tr("settings.language"), MUTED).text_sm())
+            .child(choices)
     }
 
     pub(super) fn preferences(&self, cx: &mut Context<Self>) -> Div {
         let policy = if self.close_to_tray {
-            "縮到系統匣"
+            tr("settings.minimize")
         } else {
-            "結束程式"
+            tr("settings.quit")
         };
         let toggle =
             button("close-policy", policy, false).on_click(cx.listener(|app, _, _, cx| {
                 app.close_to_tray = !app.close_to_tray;
                 cx.notify();
             }));
-        let help =
-            "使用 Ctrl 或 Alt 搭配英文字母、數字。加按 Shift 可反向切換。清除後儲存即可停用。";
-        let tray_help = "最小化會隱藏視窗，只留下系統匣圖示。按兩下圖示可回到原畫面。";
+        let help = tr("shortcut.help");
+        let tray_help = tr("settings.tray");
         panel(column())
             .p_5()
             .gap_3()
             .child(
-                text("快捷鍵與設定", INK)
+                text(tr("settings.title"), INK)
                     .text_lg()
                     .font_weight(FontWeight::SEMIBOLD),
             )
+            .child(self.language_options(cx))
             .child(self.shortcut_row(Shortcut::Global, cx))
             .child(message_text(help, MUTED).text_sm())
             .child(
                 row()
-                    .child(text("關閉主視窗時", INK))
+                    .child(text(tr("settings.close"), INK))
                     .child(div().flex_1())
                     .child(toggle),
             )
@@ -453,22 +497,28 @@ impl Desktop {
             .child(self.extra_preferences(cx))
     }
 
+    pub(super) fn cancel_settings(&mut self) {
+        self.settings = false;
+        self.recording = None;
+        self.key_error = None;
+    }
+
     pub(super) fn preference_actions(&self, cx: &mut Context<Self>) -> Div {
-        let save =
-            button("save-settings", "儲存設定", true).on_click(cx.listener(|app, _, _, cx| {
+        let save = button("save-settings", tr("settings.save"), true).on_click(cx.listener(
+            |app, _, _, cx| {
                 app.key_error = app.save_settings(cx).err().map(|e| format!("{e:#}"));
                 cx.notify();
-            }));
-        let cancel =
-            button("cancel-settings", "取消", false).on_click(cx.listener(|app, _, _, cx| {
-                app.settings = false;
-                app.recording = None;
-                app.key_error = None;
+            },
+        ));
+        let cancel = button("cancel-settings", tr("common.cancel"), false).on_click(cx.listener(
+            |app, _, _, cx| {
+                app.cancel_settings();
                 cx.notify();
-            }));
-        let exit = button("exit", "結束 AudIoSwitch", false).on_click(|_, _, cx| cx.quit());
+            },
+        ));
+        let exit = button("exit", tr("tray.exit"), false).on_click(|_, _, cx| cx.quit());
         div().flex_none().px_5().pb_4().pt_1().child(
-            panel(row())
+            panel(row().flex_wrap())
                 .px_4()
                 .py_2()
                 .child(save)

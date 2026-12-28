@@ -1,4 +1,5 @@
 use crate::profile::{Order, Profile};
+use crate::{i18n::tr, msg};
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use std::{
@@ -18,6 +19,7 @@ pub use remap::MissingDevice;
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default)]
 pub struct General {
+    pub language: String,
     pub selected_profile: Option<String>,
     pub minimize_to_tray: bool,
     pub start_with_windows: bool,
@@ -32,6 +34,7 @@ pub struct General {
 impl Default for General {
     fn default() -> Self {
         Self {
+            language: "auto".into(),
             selected_profile: None,
             minimize_to_tray: true,
             start_with_windows: false,
@@ -132,14 +135,13 @@ impl Config {
         let mut c: Self = toml::from_str(text)?;
         ensure!(
             c.schema_version == 1,
-            "不支援 schema_version = {}",
-            c.schema_version
+            msg!("config.schema", version = c.schema_version)
         );
         let mut ids = std::collections::HashSet::new();
         for p in &c.profiles {
             ensure!(
                 !p.id.trim().is_empty() && ids.insert(&p.id) && !p.name.trim().is_empty(),
-                "Profile 名稱空白、ID 重複或空白"
+                tr("config.profile")
             );
             if p.icon.starts_with("icons/") {
                 icons::validate_path(&p.icon)?;
@@ -147,7 +149,7 @@ impl Config {
             for id in p.targets().iter().filter_map(|t| t.id()) {
                 ensure!(
                     !id.trim().is_empty() && !id.contains('\0'),
-                    "無效的 Endpoint ID"
+                    tr("audio.endpoint")
                 );
             }
         }
@@ -156,7 +158,7 @@ impl Config {
         for device in &c.devices {
             ensure!(
                 device.endpoint_id.is_empty() || endpoints.insert(&device.endpoint_id),
-                "裝置圖片的 Endpoint ID 重複"
+                tr("config.duplicate")
             );
         }
         if c.selected().is_none() {
@@ -222,7 +224,7 @@ impl Store {
         let folder = match &location {
             Some(text) => {
                 let loc: Location = toml::from_str(text).context("location.toml")?;
-                ensure!(!loc.data_dir.as_os_str().is_empty(), "空白資料目錄");
+                ensure!(!loc.data_dir.as_os_str().is_empty(), tr("config.empty"));
                 dir.join(loc.data_dir)
             }
             None => dir.to_owned(),
@@ -235,8 +237,7 @@ impl Store {
         let previous = read(&path)?;
         ensure!(
             previous.is_some() || !custom && !path.with_extension("toml.bak").try_exists()?,
-            "設定檔遺失 {}",
-            path.display()
+            msg!("config.missing", path = path.display())
         );
         let config = Config::parse(previous.as_deref().unwrap_or("schema_version = 1"))
             .with_context(|| path.display().to_string())?;
@@ -262,16 +263,16 @@ impl Store {
                 && let Ok(table) = toml::from_str::<toml::Table>(s)
                 && let Some(version) = table.get("schema_version")
             {
-                ensure!(version.as_integer() == Some(1), "無法覆寫未知版本");
+                ensure!(version.as_integer() == Some(1), tr("config.version"));
             }
             let mut temp = tempfile::Builder::new()
                 .prefix("AudIoSwitch-")
                 .suffix(".damaged")
-                .tempfile_in(path.parent().context("設定位置錯誤")?)?;
+                .tempfile_in(path.parent().context(tr("config.path"))?)?;
             temp.write_all(&original)?;
             temp.as_file().sync_all()?;
             temp.keep()?;
-            ensure!(fs::read(path)? == original, "檔案已變更");
+            ensure!(fs::read(path)? == original, tr("config.changed"));
         }
         replace(path, &backup)
     }
@@ -288,15 +289,15 @@ impl Store {
 
     // Confirm replacements against the exact target contents the user saw.
     pub fn copy_to(&self, folder: &Path, config: &Config, expected: Option<&str>) -> Result<Self> {
-        ensure!(read(&self.path)? == self.previous, "來源設定已變更");
+        ensure!(read(&self.path)? == self.previous, tr("config.source"));
         let path = folder.join("AudIoSwitch.toml");
-        ensure!(read(&path)?.as_deref() == expected, "目標設定已變更");
+        ensure!(read(&path)?.as_deref() == expected, tr("config.target"));
         if let Some(old) = expected {
             Config::parse(old)?;
         }
         ensure!(
             expected.is_some() || !path.with_extension("toml.bak").try_exists()?,
-            "目標已有備份，請先復原或選擇其他目錄"
+            tr("config.backup")
         );
         self.copy_icons(folder, config)?;
         let mut target = Self {
@@ -305,21 +306,21 @@ impl Store {
         };
         target.save(config)?;
         let (verified, _) = Self::existing(target.path)?;
-        ensure!(verified.previous == target.previous, "目標驗證失敗");
+        ensure!(verified.previous == target.previous, tr("config.verify"));
         Ok(verified)
     }
     pub fn point_to(&self, exe_dir: &Path) -> Result<()> {
         ensure!(
             read(&self.path)? == self.previous && self.previous.is_some(),
-            "目標設定已變更或不存在"
+            tr("config.gone")
         );
-        let folder = self.path.parent().context("設定位置錯誤")?;
+        let folder = self.path.parent().context(tr("config.path"))?;
         ensure!(
             !fs::metadata(&self.path)?.permissions().readonly(),
-            "目標設定唯讀"
+            tr("config.readonly_target")
         );
         NamedTempFile::new_in(folder)
-            .context("目標目錄無法寫入")?
+            .context(tr("config.write"))?
             .close()?;
         let path = exe_dir.join("location.toml");
         // Windows may return different casing for the launcher and the folder
@@ -329,7 +330,7 @@ impl Store {
         if path.try_exists()? {
             ensure!(
                 !fs::metadata(&path)?.permissions().readonly(),
-                "location.toml 唯讀"
+                tr("config.pointer")
             );
         }
         if target == base {
@@ -344,24 +345,21 @@ impl Store {
             temp.write_all(toml::to_string(&loc)?.as_bytes())?;
             temp.as_file().sync_all()?;
             let saved: Location = toml::from_str(&fs::read_to_string(temp.path())?)?;
-            ensure!(saved.data_dir == loc.data_dir, "無法驗證路徑");
+            ensure!(saved.data_dir == loc.data_dir, tr("config.check_path"));
             temp.persist(path)?;
         }
         Ok(())
     }
     pub fn save(&mut self, config: &Config) -> Result<()> {
         let text = toml::to_string_pretty(config)?;
-        ensure!(
-            read(&self.path)? == self.previous,
-            "設定檔已被外部變更，請重新啟動"
-        );
+        ensure!(read(&self.path)? == self.previous, tr("config.external"));
         if self.previous.as_ref() == Some(&text) {
             return Ok(());
         }
         if let Some(old) = &self.previous {
             ensure!(
                 !fs::metadata(&self.path)?.permissions().readonly(),
-                "設定檔唯讀"
+                tr("config.readonly")
             );
             Config::parse(&text)?;
             replace(&self.path.with_extension("toml.bak"), old)?;
@@ -373,7 +371,7 @@ impl Store {
 }
 
 fn replace(path: &Path, text: &str) -> Result<()> {
-    let mut temp = NamedTempFile::new_in(path.parent().context("設定位置錯誤")?)?;
+    let mut temp = NamedTempFile::new_in(path.parent().context(tr("config.path"))?)?;
     temp.write_all(text.as_bytes())?;
     temp.as_file().sync_all()?;
     Config::parse(&fs::read_to_string(temp.path())?)?;

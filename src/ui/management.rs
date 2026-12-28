@@ -4,19 +4,21 @@ use audioswitch::config::{Icon, MissingDevice};
 use std::sync::Arc;
 use windows::Win32::UI::WindowsAndMessaging::IDYES;
 
-const TYPES: [(&str, &str); 4] = [
-    ("speaker", "喇叭"),
-    ("headphones", "耳機"),
-    ("microphone", "麥克風"),
-    ("display", "螢幕"),
-];
+fn types() -> [(&'static str, &'static str); 4] {
+    [
+        ("speaker", tr("image.speaker")),
+        ("headphones", tr("image.headphones")),
+        ("microphone", tr("image.mic")),
+        ("display", tr("image.display")),
+    ]
+}
 
 pub(super) fn choose_image(cx: &mut Context<Desktop>) -> gpui::Task<Result<Option<Icon>>> {
     let paths = cx.prompt_for_paths(gpui::PathPromptOptions {
         files: true,
         directories: false,
         multiple: false,
-        prompt: Some("選擇 PNG、JPEG、WebP 或 ICO".into()),
+        prompt: Some(tr("image.pick").into()),
     });
     cx.background_spawn(async move {
         let Some(path) = paths.await??.and_then(|mut paths| paths.pop()) else {
@@ -108,12 +110,14 @@ impl Desktop {
                     let Some(icon) = icon else { return Ok(()) };
                     ensure!(
                         app.managing && !app.settings && app.image_revision == revision,
-                        "裝置圖片設定已變更，請重試"
+                        tr("image.changed")
                     );
                     let path = app.store.install_icon(&icon)?;
                     app.change_image(&id, path, cx)
                 });
-                app.key_error = result.err().map(|e| format!("匯入圖片失敗 · {e:#}"));
+                app.key_error = result
+                    .err()
+                    .map(|e| msg!("image.error", error = format!("{e:#}")));
                 cx.notify();
             });
         })
@@ -124,10 +128,10 @@ impl Desktop {
         let current = self.config.device_icon(id);
         let import = id.to_owned();
         let mut controls = row().flex_wrap().child(
-            button(format!("photo-{id}"), "匯入圖片", false)
+            button(format!("photo-{id}"), tr("image.import"), false)
                 .on_click(cx.listener(move |app, _, _, cx| app.import_image(import.clone(), cx))),
         );
-        for (key, label) in TYPES.into_iter().chain([("", "恢復預設")]) {
+        for (key, label) in types().into_iter().chain([("", tr("common.reset"))]) {
             let id = id.to_owned();
             controls = controls.child(
                 button(format!("builtin-{key}-{id}"), label, current == Some(key)).on_click(
@@ -150,26 +154,23 @@ impl Desktop {
         new: &Device,
         cx: &mut Context<Self>,
     ) -> Result<()> {
-        ensure!(self.confirmed && !self.busy, "請先等待裝置讀取完成");
+        ensure!(self.confirmed && !self.busy, tr("remap.wait"));
         let mut next = self.config.clone();
         next.remap(item, &new.id, &self.snapshot)?;
-        if system::ask(&format!(
-            "將「{}」改為「{}」？\n{}\n→ {}\n一起更新裝置圖片與這些 Profile · {}\n本次不切換音訊。若裝置只是暫時離線，請取消。",
-            item.name,
-            new.name,
-            item.id,
-            new.id,
-            item.profiles.join("、")
+        if system::ask(&msg!(
+            "remap.confirm",
+            old = item.name,
+            new = new.name,
+            from = item.id,
+            to = new.id,
+            names = item.profiles.join(", ")
         )) == IDYES
         {
             self.commit(next)?;
             self.request(None);
             self.remapping = None;
             self.load_images(cx);
-            self.notice = Some(format!(
-                "已更新 {} 個 Profile 的裝置對應。",
-                item.profiles.len()
-            ));
+            self.notice = Some(msg!("remap.updated", count = item.profiles.len()));
         }
         Ok(())
     }
@@ -185,7 +186,11 @@ impl Desktop {
                     .child(self.device_image(i, Some(&id)))
                     .child(
                         text(
-                            inline_data(["輸出 · ", "輸入 · "][i], &item.name, " · 找不到裝置"),
+                            inline_data(
+                                [tr("remap.output"), tr("remap.input")][i],
+                                &item.name,
+                                tr("remap.missing"),
+                            ),
                             WARN,
                         )
                         .flex_1()
@@ -194,7 +199,11 @@ impl Desktop {
                     .child(
                         button(
                             format!("map-{id}"),
-                            if open { "稍後處理" } else { "重新對應" },
+                            if open {
+                                tr("remap.later")
+                            } else {
+                                tr("remap.action")
+                            },
                             false,
                         )
                         .on_click(cx.listener(move |app, _, _, cx| {
@@ -205,7 +214,7 @@ impl Desktop {
             )
             .child(
                 text(
-                    format!("影響的 Profile · {}", item.profiles.join("、")),
+                    msg!("remap.affected", names = item.profiles.join(", ")),
                     MUTED,
                 )
                 .text_sm(),
@@ -217,9 +226,9 @@ impl Desktop {
             view = view.child(
                 text(
                     if candidates.is_empty() {
-                        "這個方向目前沒有可用裝置"
+                        tr("remap.empty")
                     } else {
-                        "優先列出名稱相近的可用裝置，請核對 ID 再確認。"
+                        tr("remap.help")
                     },
                     MUTED,
                 )
@@ -241,15 +250,16 @@ impl Desktop {
                                     .flex_1()
                                     .min_w_0(),
                             )
-                            .child(button(format!("replace-{}", d.id), "選擇", false).on_click(
-                                cx.listener(move |app, _, _, cx| {
-                                    app.key_error = app
-                                        .confirm_remap(&missing, &device, cx)
-                                        .err()
-                                        .map(|e| format!("{e:#}"));
-                                    cx.notify();
-                                }),
-                            )),
+                            .child(
+                                button(format!("replace-{}", d.id), tr("common.select"), false)
+                                    .on_click(cx.listener(move |app, _, _, cx| {
+                                        app.key_error = app
+                                            .confirm_remap(&missing, &device, cx)
+                                            .err()
+                                            .map(|e| format!("{e:#}"));
+                                        cx.notify();
+                                    })),
+                            ),
                     )
                     .child(self.id_row(&d.id, format!("candidate-{}", d.id), cx));
             }
@@ -258,11 +268,10 @@ impl Desktop {
     }
 
     pub(super) fn device_management(&self, cx: &mut Context<Self>) -> Div {
-        let help =
-            "圖片會立即儲存，所有共用此裝置的 Profile 都會更新。情境圖示與音訊設定維持原狀。";
+        let help = tr("image.help");
         let mut view = column().gap_3().child(text(help, MUTED).text_sm());
         if !self.confirmed {
-            return view.child(text("尚未確認目前裝置，請重新讀取。", WARN));
+            return view.child(text(tr("remap.refresh"), WARN));
         }
         let missing = self.config.missing_devices(&self.snapshot);
         for item in &missing {
@@ -274,16 +283,20 @@ impl Desktop {
                     continue;
                 }
                 let state = match d.state {
-                    Availability::Active => "可用",
-                    Availability::Disabled => "已停用",
-                    Availability::Unplugged => "未插入",
-                    Availability::Missing => "離線",
+                    Availability::Active => tr("status.available"),
+                    Availability::Disabled => tr("status.disabled"),
+                    Availability::Unplugged => tr("status.unplugged"),
+                    Availability::Missing => tr("status.offline"),
                 };
                 view = view.child(
                     panel(column())
                         .p_4()
                         .child(row().child(self.device_image(i, Some(&d.id))).child(text(
-                            inline_data(["輸出 · ", "輸入 · "][i], &d.name, &format!(" · {state}")),
+                            inline_data(
+                                [tr("remap.output"), tr("remap.input")][i],
+                                &d.name,
+                                &format!(" · {state}"),
+                            ),
                             INK,
                         )))
                         .child(self.id_row(&d.id, format!("device-{}", d.id), cx))
@@ -302,7 +315,7 @@ impl Desktop {
                 view = view.child(
                     panel(column())
                         .p_4()
-                        .child(text("未連線 · 保留的圖片設定", MUTED))
+                        .child(text(tr("image.disconnected"), MUTED))
                         .child(self.id_row(&d.endpoint_id, format!("saved-{}", d.endpoint_id), cx))
                         .child(self.image_controls(&d.endpoint_id, cx)),
                 );

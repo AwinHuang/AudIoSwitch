@@ -9,19 +9,21 @@ impl Desktop {
         self.startup_warning = match system::startup_matches(self.config.general.start_with_windows)
         {
             Ok(true) => None,
-            Ok(false) => Some("登入啟動項目與目前位置或設定不同，可在設定中修復。".into()),
-            Err(e) => Some(format!("無法檢查登入啟動 · {e}")),
+            Ok(false) => Some(tr("startup.warning").into()),
+            Err(e) => Some(msg!("startup.check", error = e)),
         };
     }
     fn confirm_load(&self, config: &Config, action: &str) -> bool {
-        let selection = config.selected().map_or("尚未選擇", |p| p.name.as_str());
+        let selection = config
+            .selected()
+            .map_or(tr("status.none"), |p| p.name.as_str());
         let summary = if self.confirmed {
             if let Some(p) = config.selected() {
                 let diff = p
                     .targets()
                     .into_iter()
                     .zip(&self.snapshot)
-                    .zip(["輸出", "輸入"])
+                    .zip([tr("device.output"), tr("device.input")])
                     .filter(|((target, side), _)| {
                         matches!(
                             side.compare(target),
@@ -37,20 +39,24 @@ impl Desktop {
                     })
                     .collect::<Vec<_>>();
                 if diff.is_empty() {
-                    "符合目前裝置".into()
+                    tr("storage.matches").into()
                 } else {
                     diff.join("\n")
                 }
             } else {
-                "維持目前裝置".into()
+                tr("storage.keep").into()
             }
         } else {
-            "尚未確認".into()
+            tr("status.pending").into()
         };
 
-        system::ask(&format!(
-            "{action}\n載入 {} 個 Profile · {selection} · {summary}\n確認載入並重新註冊快捷鍵？本次不切換裝置，下次啟動會套用保留的選擇。",
-            config.profiles.len()
+        system::ask(&msg!(
+            "storage.confirm",
+            action = action,
+            count = config.profiles.len(),
+            selection = selection,
+            summary = summary,
+            language = i18n::resolve_preference(&config.general.language).name()
         )) == IDYES
     }
     fn change_storage(
@@ -64,10 +70,7 @@ impl Desktop {
         } else {
             chosen
         };
-        ensure!(
-            path.ends_with("AudIoSwitch.toml"),
-            "請選擇 AudIoSwitch.toml"
-        );
+        ensure!(path.ends_with("AudIoSwitch.toml"), tr("storage.select"));
         if path == self.store.path
             || (path.try_exists()?
                 && self.store.path.try_exists()?
@@ -80,9 +83,7 @@ impl Desktop {
         let mut expected = None;
         let copy = if folder && exists {
             expected = Some(std::fs::read_to_string(&path)?);
-            match system::ask(
-                "目標已有設定。\n是：使用目標設定\n否：備份目標並搬入目前設定，保留來源\n取消：不變更",
-            ) {
+            match system::ask(tr("storage.existing")) {
                 IDYES => false,
                 IDNO => true,
                 _ => return Ok(()),
@@ -92,19 +93,19 @@ impl Desktop {
         };
         let (store, config) = if copy {
             let new = self.store.copy_to(
-                path.parent().context("目錄錯誤")?,
+                path.parent().context(tr("storage.bad_folder"))?,
                 &self.config,
                 expected.as_deref(),
             )?;
             (new, self.config.clone())
         } else {
             let (store, config) = Store::existing(path)?;
-            if !self.confirm_load(&config, "改用選取的設定檔") {
+            if !self.confirm_load(&config, tr("storage.use")) {
                 return Ok(());
             }
             (store, config)
         };
-        store.point_to(&dir).context("無法保存資料位置")?;
+        store.point_to(&dir).context(tr("storage.save"))?;
         self.store = store;
         self.activate_config(config, copy, cx);
         Ok(())
@@ -114,8 +115,10 @@ impl Desktop {
         self.key(Key::Cancel, cx);
         self.dismiss(cx);
         self.key_error = None;
+        self.notice = None;
         self.diagnostics_error = None;
         self.managing = false;
+        i18n::activate(&config.general.language);
         self.config = config;
         self.prefs = self.config.clone();
         self.save_error = None;
@@ -154,7 +157,7 @@ impl Desktop {
                     ensure!(
                         path.extension()
                             .is_some_and(|s| s.eq_ignore_ascii_case("zip")),
-                        "請使用 .zip 副檔名"
+                        tr("zip.extension")
                     );
                     store.export_zip(&config, &path)?;
                     Ok::<_, anyhow::Error>(Some(path))
@@ -162,9 +165,13 @@ impl Desktop {
                 .await;
             let _ = this.update(cx, |app, cx| {
                 match result {
-                    Ok(Some(path)) => app.notice = Some(format!("已匯出 {}", path.display())),
+                    Ok(Some(path)) => {
+                        app.notice = Some(msg!("zip.exported", path = path.display()))
+                    }
                     Ok(None) => (),
-                    Err(e) => app.key_error = Some(format!("匯出失敗 · {e:#}")),
+                    Err(e) => {
+                        app.key_error = Some(msg!("zip.export_error", error = format!("{e:#}")))
+                    }
                 }
                 cx.notify();
             });
@@ -181,7 +188,7 @@ impl Desktop {
             files: true,
             directories: false,
             multiple: false,
-            prompt: Some("選擇設定 ZIP".into()),
+            prompt: Some(tr("zip.choose").into()),
         });
         cx.spawn(async move |this, cx| {
             let preview = cx
@@ -197,14 +204,8 @@ impl Desktop {
                     let Some(mut backup) = backup else {
                         return Ok(());
                     };
-                    ensure!(
-                        app.settings && app.store.path == original,
-                        "資料位置或畫面已變更"
-                    );
-                    ensure!(
-                        app.save_error.is_none() && !app.busy,
-                        "請先完成套用並確認設定已儲存"
-                    );
+                    ensure!(app.settings && app.store.path == original, tr("zip.stale"));
+                    ensure!(app.save_error.is_none() && !app.busy, tr("zip.wait"));
                     if app.confirmed {
                         // Normalize known names before the single save, so the first
                         // refresh does not immediately rotate away the pre-restore .bak.
@@ -213,13 +214,12 @@ impl Desktop {
                     if app.confirm_load(backup.config(), &backup.summary(&app.config)) {
                         let config = backup.restore(&mut app.store, &app.config)?;
                         app.activate_config(config, false, cx);
-                        app.notice =
-                            Some("已還原設定。可在「裝置管理」檢查需要重新對應的裝置。".into());
+                        app.notice = Some(tr("zip.restored").into());
                     }
                     Ok(())
                 });
                 if let Err(e) = result {
-                    app.key_error = Some(format!("還原失敗 · {e:#}"));
+                    app.key_error = Some(msg!("zip.restore_error", error = format!("{e:#}")));
                 }
                 cx.notify();
             });
@@ -235,15 +235,15 @@ impl Desktop {
             multiple: false,
             prompt: Some(
                 if folder {
-                    "選擇資料目錄"
+                    tr("storage.folder")
                 } else {
-                    "選擇 AudIoSwitch.toml"
+                    tr("storage.file")
                 }
                 .into(),
             ),
         });
         cx.spawn(async move |this, cx| {
-            let selection = paths.await.context("無法取得路徑").and_then(|r| r);
+            let selection = paths.await.context(tr("storage.path")).and_then(|r| r);
             let _ = this.update(cx, |app, cx| {
                 let result = selection.and_then(|paths| {
                     if let Some(path) = paths.and_then(|mut paths| paths.pop()) {
@@ -252,7 +252,7 @@ impl Desktop {
                     Ok(())
                 });
                 if let Err(e) = result {
-                    app.key_error = Some(format!("資料位置未變更 · {e:#}"));
+                    app.key_error = Some(msg!("storage.unchanged", error = format!("{e:#}")));
                 }
                 cx.notify();
             });
@@ -261,60 +261,59 @@ impl Desktop {
     }
     pub(super) fn diagnostic_summary(&self) -> String {
         let category = if !self.confirmed {
-            "讀取未確認"
+            tr("diagnostic.read")
         } else if self.error.is_some() {
-            "套用錯誤"
+            tr("diagnostic.apply")
         } else if self.save_error.is_some() {
-            "儲存錯誤"
+            tr("diagnostic.save")
         } else if self.startup_warning.is_some() {
-            "登入項目未同步"
+            tr("diagnostic.login")
         } else if self.diagnostics_error.is_some() {
-            "無法寫入 Log"
+            tr("diagnostic.log")
         } else if self.key_error.is_some() {
-            "操作錯誤"
+            tr("diagnostic.action")
         } else {
-            "無"
+            tr("common.none")
         };
         let plan = self
             .config
             .selected()
             .filter(|_| self.confirmed)
             .map(|p| p.plan(&self.snapshot));
-        format!(
-            "{}\n狀態 {} · 錯誤 {} · 要求 #{}\nProfile 數 {} · Output {} · Input {}\n方向比對 {plan:?}\nTray {} · Overlay {:?}",
-            system::version(),
-            self.state().0,
-            category,
-            self.generation,
-            self.config.profiles.len(),
-            self.snapshot[0].devices.len(),
-            self.snapshot[1].devices.len(),
-            self.tray.as_ref().is_some_and(|t| t.visible),
-            self.frame_time
+        msg!(
+            "diagnostic.summary",
+            version = system::version(),
+            state = self.state().0,
+            error = category,
+            request = self.generation,
+            profiles = self.config.profiles.len(),
+            output = self.snapshot[0].devices.len(),
+            input = self.snapshot[1].devices.len(),
+            plan = format!("{plan:?}"),
+            tray = self.tray.as_ref().is_some_and(|t| t.visible),
+            overlay = format!("{:?}", self.frame_time)
         )
     }
     pub(super) fn extra_preferences(&self, cx: &mut Context<Self>) -> Div {
         let p = &self.prefs;
         let mut view = column();
         let switches: [PreferenceSwitch; 5] = [
-            (
-                "登入 Windows 時啟動",
-                p.general.start_with_windows,
-                |c| &mut c.general.start_with_windows,
-            ),
-            ("登入時隱藏主視窗", p.general.start_minimized, |c| {
+            (tr("settings.login"), p.general.start_with_windows, |c| {
+                &mut c.general.start_with_windows
+            }),
+            (tr("settings.hidden"), p.general.start_minimized, |c| {
                 &mut c.general.start_minimized
             }),
-            ("成功 OSD", p.appearance.show_osd, |c| {
+            (tr("settings.osd"), p.appearance.show_osd, |c| {
                 &mut c.appearance.show_osd
             }),
             (
-                "預設裝置變更通知",
+                tr("settings.change"),
                 p.notifications.profile_mismatch,
                 |c| &mut c.notifications.profile_mismatch,
             ),
             (
-                "裝置不可用通知",
+                tr("settings.offline"),
                 p.notifications.device_unavailable,
                 |c| &mut c.notifications.device_unavailable,
             ),
@@ -322,7 +321,7 @@ impl Desktop {
         for (i, (label, enabled, get)) in switches.into_iter().enumerate() {
             if i == 2 {
                 view = view.child(
-                    text("外觀與通知", INK)
+                    text(tr("settings.appearance"), INK)
                         .mt_3()
                         .pt_3()
                         .border_t_1()
@@ -334,7 +333,11 @@ impl Desktop {
                 row().child(text(label, INK).flex_1()).child(
                     button(
                         format!("toggle-{i}"),
-                        if enabled { "開啟" } else { "關閉" },
+                        if enabled {
+                            tr("settings.on")
+                        } else {
+                            tr("settings.off")
+                        },
                         enabled,
                     )
                     .on_click(cx.listener(move |app, _, _, cx| {
@@ -345,32 +348,30 @@ impl Desktop {
             );
         }
         if self.startup_warning.is_some() {
-            view = view.child(
-                button("repair", "依已保存的設定修復登入啟動項目", false).on_click(cx.listener(
-                    |app, _, _, cx| {
-                        let enabled = app.config.general.start_with_windows;
-                        if system::ask(if enabled {
-                            "更新 Windows 登入啟動路徑至目前 EXE？"
+            view = view.child(button("repair", tr("settings.repair"), false).on_click(
+                cx.listener(|app, _, _, cx| {
+                    let enabled = app.config.general.start_with_windows;
+                    if system::ask(if enabled {
+                        tr("settings.update")
+                    } else {
+                        tr("settings.remove")
+                    }) == IDYES
+                    {
+                        if let Err(e) = system::register(enabled) {
+                            app.startup_warning = Some(e.to_string());
                         } else {
-                            "移除 AudIoSwitch 登入啟動項目？"
-                        }) == IDYES
-                        {
-                            if let Err(e) = system::register(enabled) {
-                                app.startup_warning = Some(e.to_string());
-                            } else {
-                                app.check_startup();
-                            }
-                            cx.notify();
+                            app.check_startup();
                         }
-                    },
-                )),
-            );
+                        cx.notify();
+                    }
+                }),
+            ));
         }
         let appearance = &p.appearance;
         let style = match appearance.theme {
-            Theme::System => "跟隨系統",
-            Theme::Dark => "深色",
-            Theme::Light => "淺色",
+            Theme::System => tr("settings.system"),
+            Theme::Dark => tr("settings.dark"),
+            Theme::Light => tr("settings.light"),
         };
         let motion = appearance.animation == Animation::Reduced;
         let duration = button(
@@ -389,8 +390,8 @@ impl Desktop {
             };
             cx.notify();
         }));
-        let theme = button("theme", format!("主題 · {style}"), false).on_click(cx.listener(
-            |app, _, _, cx| {
+        let theme = button("theme", msg!("settings.theme", style = style), false).on_click(
+            cx.listener(|app, _, _, cx| {
                 let theme = &mut app.prefs.appearance.theme;
                 *theme = match *theme {
                     Theme::System => Theme::Light,
@@ -398,14 +399,14 @@ impl Desktop {
                     Theme::Dark => Theme::System,
                 };
                 cx.notify();
-            },
-        ));
+            }),
+        );
         let animation = button(
             "motion",
             if motion {
-                "減少動畫"
+                tr("settings.motion")
             } else {
-                "動畫 · 跟隨系統"
+                tr("settings.animation")
             },
             false,
         )
@@ -418,30 +419,32 @@ impl Desktop {
             cx.notify();
         }));
         let data = row()
+            .flex_wrap()
             .child(
-                button("browse", "變更資料目錄", false)
+                button("browse", tr("storage.change"), false)
                     .on_click(cx.listener(|app, _, _, cx| app.storage(true, cx))),
             )
             .child(
-                button("load", "載入既有設定", false)
+                button("load", tr("storage.load"), false)
                     .on_click(cx.listener(|app, _, _, cx| app.storage(false, cx))),
             )
             .child(
-                button("open", "開啟目錄", false).on_click(cx.listener(|app, _, _, cx| {
+                button("open", tr("storage.open"), false).on_click(cx.listener(|app, _, _, cx| {
                     if let Some(dir) = app.store.path.parent() {
                         cx.open_with_system(dir);
                     }
                 })),
             );
-        let copy = button("info", "複製診斷資訊", false).on_click(cx.listener(|app, _, _, cx| {
-            cx.write_to_clipboard(ClipboardItem::new_string(app.diagnostic_summary()));
-        }));
+        let copy =
+            button("info", tr("diagnostic.copy"), false).on_click(cx.listener(|app, _, _, cx| {
+                cx.write_to_clipboard(ClipboardItem::new_string(app.diagnostic_summary()));
+            }));
         let logging = button(
             "log",
             if p.general.debug_logging {
-                "Debug Log · 開啟"
+                tr("settings.log_on")
             } else {
-                "Debug Log · 關閉"
+                tr("settings.log_off")
             },
             p.general.debug_logging,
         )
@@ -449,37 +452,38 @@ impl Desktop {
             app.prefs.general.debug_logging = !app.prefs.general.debug_logging;
             cx.notify();
         }));
-        view.child(row().child(duration).child(theme).child(animation))
-            .child(
-                text("資料位置與關於", INK)
-                    .pt_3()
-                    .border_t_1()
-                    .border_color(color(MIST))
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .mt_2(),
-            )
-            .child(data_text(self.store.path.display().to_string(), MUTED).text_sm())
-            .child(text("變更資料位置前，請先儲存其他設定。", MUTED).text_sm())
-            .child(data)
-            .child(
-                row()
-                    .child(
-                        button("export-zip", "匯出 ZIP", false)
-                            .on_click(cx.listener(|app, _, _, cx| app.export_zip(cx))),
-                    )
-                    .child(
-                        button("restore-zip", "從 ZIP 還原", false)
-                            .on_click(cx.listener(|app, _, _, cx| app.restore_zip(cx))),
-                    ),
-            )
-            .child(
-                text(
-                    "ZIP 只包含已保存的設定與圖片。還原前可預覽，確認後會取代目前設定。",
-                    MUTED,
+        view.child(
+            row()
+                .flex_wrap()
+                .child(duration)
+                .child(theme)
+                .child(animation),
+        )
+        .child(
+            text(tr("storage.about"), INK)
+                .pt_3()
+                .border_t_1()
+                .border_color(color(MIST))
+                .font_weight(FontWeight::SEMIBOLD)
+                .mt_2(),
+        )
+        .child(data_text(self.store.path.display().to_string(), MUTED).text_sm())
+        .child(text(tr("storage.hint"), MUTED).text_sm())
+        .child(data)
+        .child(
+            row()
+                .flex_wrap()
+                .child(
+                    button("export-zip", tr("zip.export"), false)
+                        .on_click(cx.listener(|app, _, _, cx| app.export_zip(cx))),
                 )
-                .text_sm(),
-            )
-            .child(text(system::version(), MUTED).text_sm())
-            .child(row().child(copy).child(logging))
+                .child(
+                    button("restore-zip", tr("zip.restore"), false)
+                        .on_click(cx.listener(|app, _, _, cx| app.restore_zip(cx))),
+                ),
+        )
+        .child(text(tr("zip.help"), MUTED).text_sm())
+        .child(text(system::version(), MUTED).text_sm())
+        .child(row().flex_wrap().child(copy).child(logging))
     }
 }
