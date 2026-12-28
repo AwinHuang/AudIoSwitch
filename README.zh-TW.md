@@ -10,18 +10,11 @@
 
 [**下載最新版 Windows x64 免安裝版**](https://github.com/AwinHuang/AudIoSwitch/releases/latest) · 在 **Assets** 選擇檔名以 `-windows-x64.zip` 結尾的檔案。
 
-![AudIoSwitch 的 Switcher 顯示工作、會議、遊戲與電影四組音訊裝置](docs/assets/readme/zh-TW/switcher-light.png)
+![預覽「會議」後，從「工作」切換到「遊戲」，再切回「工作」。](docs/assets/readme/zh-TW/switcher.gif)
 
-「工作」已套用，放開快捷鍵就會切換到藍綠色外框標示的「會議」。畫面使用模擬裝置。
+勾號表示目前已套用的情境。放開快捷鍵，就會切換到藍綠色外框標示的情境。示範使用模擬裝置。
 
-[深色模式](docs/assets/readme/zh-TW/switcher-dark.png) · [情境主畫面](docs/assets/readme/zh-TW/profiles.png) · [情境編輯器](docs/assets/readme/zh-TW/editor.png)
-
-<details>
-<summary>觀看從工作切換到遊戲再切回的示範 (GIF)</summary>
-
-![先預覽「會議」，再移到「遊戲」並套用。接著反向切回「工作」。](docs/assets/readme/zh-TW/switcher.gif)
-
-</details>
+[淺色模式](docs/assets/readme/zh-TW/switcher-light.png) · [深色模式](docs/assets/readme/zh-TW/switcher-dark.png) · [情境主畫面](docs/assets/readme/zh-TW/profiles.png) · [情境編輯器](docs/assets/readme/zh-TW/editor.png)
 
 [安裝](#安裝) · [第一次切換](#第一次切換) · [設定快捷鍵](#設定快捷鍵) · [常見問題](#常見問題)
 

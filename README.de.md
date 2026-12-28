@@ -8,18 +8,11 @@ Am Schreibtisch nutzt du Lautsprecher, für Besprechungen ein Headset und zum Sp
 
 [**Portable ZIP für Windows x64 herunterladen**](https://github.com/AwinHuang/AudIoSwitch/releases/latest) · Wähle unter **Assets** die Datei mit der Endung `-windows-x64.zip`.
 
-![Switcher mit Profilen für Arbeit, Besprechung, Spiel und Film](docs/assets/readme/de/switcher-light.png)
+![Nach der Vorschau von „Besprechung“ wechselt das Profil von „Arbeit“ zu „Spiel“ und wieder zurück.](docs/assets/readme/de/switcher.gif)
 
-„Arbeit“ ist aktiv. Beim Loslassen der Tasten wird das türkis umrandete Profil „Besprechung“ aktiviert. Die Aufnahmen zeigen simulierte Geräte.
+Das Häkchen markiert das aktive Profil. Wenn du die Tasten loslässt, wird das türkis umrandete Profil aktiviert. Die Demo verwendet simulierte Geräte.
 
-[Dunkles Design](docs/assets/readme/de/switcher-dark.png) · [Profile](docs/assets/readme/de/profiles.png) · [Profil bearbeiten](docs/assets/readme/de/editor.png)
-
-<details>
-<summary>Wechsel von „Arbeit“ zu „Spiel“ und zurück ansehen (GIF)</summary>
-
-![Die Vorschau zeigt zuerst „Besprechung“, dann „Spiel“. Nach dem Wechsel zu „Spiel“ geht es in umgekehrter Reihenfolge zurück zu „Arbeit“.](docs/assets/readme/de/switcher.gif)
-
-</details>
+[Helles Design](docs/assets/readme/de/switcher-light.png) · [Dunkles Design](docs/assets/readme/de/switcher-dark.png) · [Profile](docs/assets/readme/de/profiles.png) · [Profil bearbeiten](docs/assets/readme/de/editor.png)
 
 [Installation](#installation) · [Erster Wechsel](#erster-wechsel) · [Tastenkürzel](#tastenkürzel) · [Personalisierung](#personalisierung) · [Häufige Fragen](#häufige-fragen) · [Updates und Sicherungen](#updates-und-sicherungen) · [Entwicklung und Lizenz](#entwicklung-und-lizenz)
 

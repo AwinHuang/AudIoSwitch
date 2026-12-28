@@ -8,18 +8,11 @@ Des enceintes au bureau, un casque en réunion et un micro dédié pour jouer ? 
 
 [**Télécharger le ZIP portable pour Windows x64**](https://github.com/AwinHuang/AudIoSwitch/releases/latest) · Dans **Assets**, choisissez le fichier qui se termine par `-windows-x64.zip`.
 
-![Switcher présente les profils Travail, Réunion, Jeu et Film](docs/assets/readme/fr/switcher-light.png)
+![Aperçu de Réunion, passage du profil Travail au profil Jeu, puis retour à Travail.](docs/assets/readme/fr/switcher.gif)
 
-Le profil « Travail » est actif. Relâchez les touches pour passer à « Réunion », encadré en turquoise. Les appareils sont simulés.
+La coche indique le profil actif. Relâchez les touches pour appliquer le profil encadré en turquoise. Les appareils de cette démonstration sont simulés.
 
-[Thème sombre](docs/assets/readme/fr/switcher-dark.png) · [Profils](docs/assets/readme/fr/profiles.png) · [Modifier un profil](docs/assets/readme/fr/editor.png)
-
-<details>
-<summary>Voir le passage de Travail à Jeu et le retour à Travail (GIF)</summary>
-
-![Après un aperçu de Réunion, le profil Jeu est sélectionné puis appliqué. Le défilement en sens inverse permet de revenir à Travail.](docs/assets/readme/fr/switcher.gif)
-
-</details>
+[Thème clair](docs/assets/readme/fr/switcher-light.png) · [Thème sombre](docs/assets/readme/fr/switcher-dark.png) · [Profils](docs/assets/readme/fr/profiles.png) · [Modifier un profil](docs/assets/readme/fr/editor.png)
 
 [Installation](#installation) · [Premier changement](#premier-changement) · [Raccourcis](#raccourcis) · [Personnalisation](#personnalisation) · [Questions fréquentes](#questions-fréquentes) · [Mise à jour et sauvegarde](#mise-à-jour-et-sauvegarde) · [Développement et licence](#développement-et-licence)
 

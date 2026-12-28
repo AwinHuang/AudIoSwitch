@@ -8,18 +8,11 @@
 
 [**Windows x64 ポータブル版をダウンロード**](https://github.com/AwinHuang/AudIoSwitch/releases/latest) · **Assets** で末尾が `-windows-x64.zip` のファイルを選んでください。
 
-![仕事、会議、ゲーム、映画の音声設定を並べた Switcher](docs/assets/readme/ja/switcher-light.png)
+![「会議」をプレビューしてから「仕事」から「ゲーム」に切り替え、再び「仕事」に戻す操作。](docs/assets/readme/ja/switcher.gif)
 
-「仕事」が適用中です。キーを離すと、青緑の枠で囲まれた「会議」に切り替わります。画面には模擬デバイスを使用しています。
+チェックマークは適用中のプロファイルを示します。キーを離すと、青緑の枠で囲まれたプロファイルに切り替わります。デモには模擬デバイスを使用しています。
 
-[ダークモード](docs/assets/readme/ja/switcher-dark.png) · [プロファイル一覧](docs/assets/readme/ja/profiles.png) · [プロファイルの編集](docs/assets/readme/ja/editor.png)
-
-<details>
-<summary>仕事からゲームに切り替えて戻す操作を見る (GIF)</summary>
-
-![「会議」をプレビューし、「ゲーム」に移動して適用します。次に逆方向へ移動し、「仕事」に戻します。](docs/assets/readme/ja/switcher.gif)
-
-</details>
+[ライトモード](docs/assets/readme/ja/switcher-light.png) · [ダークモード](docs/assets/readme/ja/switcher-dark.png) · [プロファイル一覧](docs/assets/readme/ja/profiles.png) · [プロファイルの編集](docs/assets/readme/ja/editor.png)
 
 [インストール](#インストール) · [初めての切り替え](#初めての切り替え) · [ショートカット](#ショートカット) · [カスタマイズ](#カスタマイズ) · [よくある質問](#よくある質問) · [更新とバックアップ](#更新とバックアップ) · [開発とライセンス](#開発とライセンス)
 

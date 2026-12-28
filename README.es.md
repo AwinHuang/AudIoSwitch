@@ -8,18 +8,11 @@
 
 [**Descargar ZIP portátil para Windows x64**](https://github.com/AwinHuang/AudIoSwitch/releases/latest) · En **Assets**, elige el archivo que termina en `-windows-x64.zip`.
 
-![Switcher muestra los perfiles Trabajo, Reunión, Juego y Película](docs/assets/readme/es/switcher-light.png)
+![Vista previa de Reunión, cambio de Trabajo a Juego y vuelta a Trabajo.](docs/assets/readme/es/switcher.gif)
 
-El perfil Trabajo está activo. Al soltar las teclas se aplica Reunión, marcado con un borde turquesa. Los dispositivos son simulados.
+La marca de verificación indica el perfil activo. Al soltar las teclas, se aplica el perfil con el borde turquesa. La demostración usa dispositivos simulados.
 
-[Tema oscuro](docs/assets/readme/es/switcher-dark.png) · [Perfiles](docs/assets/readme/es/profiles.png) · [Editar perfil](docs/assets/readme/es/editor.png)
-
-<details>
-<summary>Ver cómo cambiar de Trabajo a Juego y volver (GIF)</summary>
-
-![Primero se muestra la vista previa de Reunión y después se aplica Juego. Al recorrer los perfiles en sentido inverso se vuelve a Trabajo.](docs/assets/readme/es/switcher.gif)
-
-</details>
+[Tema claro](docs/assets/readme/es/switcher-light.png) · [Tema oscuro](docs/assets/readme/es/switcher-dark.png) · [Perfiles](docs/assets/readme/es/profiles.png) · [Editar perfil](docs/assets/readme/es/editor.png)
 
 [Instalación](#instalación) · [Primer cambio](#primer-cambio) · [Atajos](#atajos) · [Personalización](#personalización) · [Preguntas frecuentes](#preguntas-frecuentes) · [Actualizaciones y copias de seguridad](#actualizaciones-y-copias-de-seguridad) · [Desarrollo y licencia](#desarrollo-y-licencia)
 

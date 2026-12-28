@@ -8,18 +8,11 @@ Desktop speakers for work, a headset with a desk mic for meetings, and the heads
 
 [**Download the portable Windows x64 ZIP**](https://github.com/AwinHuang/AudIoSwitch/releases/latest) · Under **Assets**, choose the file ending in `-windows-x64.zip`.
 
-![Switcher with profiles for work, meetings, games and movies](docs/assets/readme/en/switcher-light.png)
+![Switcher previews Meeting, switches from Work to Gaming, then returns to Work.](docs/assets/readme/en/switcher.gif)
 
-Work is active. Release the shortcut to switch to Meeting, outlined in teal. The screenshots use simulated devices.
+The check mark shows the active profile. The teal outline shows what you'll switch to when you release the shortcut. This demo uses simulated devices.
 
-[Dark mode](docs/assets/readme/en/switcher-dark.png) · [Profiles](docs/assets/readme/en/profiles.png) · [Profile editor](docs/assets/readme/en/editor.png)
-
-<details>
-<summary>Watch the switch from Work to Gaming and back (GIF)</summary>
-
-![The shortcut previews Meeting, moves to Gaming, then applies it. The second pass goes back to Work.](docs/assets/readme/en/switcher.gif)
-
-</details>
+[Light mode](docs/assets/readme/en/switcher-light.png) · [Dark mode](docs/assets/readme/en/switcher-dark.png) · [Profiles](docs/assets/readme/en/profiles.png) · [Profile editor](docs/assets/readme/en/editor.png)
 
 [Install](#install) · [First switch](#first-switch) · [Shortcuts](#shortcuts) · [Personalization](#personalization) · [FAQ](#faq) · [Updates and backups](#updates-and-backups) · [Development and license](#development-and-license)
 
